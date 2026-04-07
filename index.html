@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aftermath - Survival Explorer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="game-container">
+        <!-- Top Bar -->
+        <header id="top-bar">
+            <div id="game-title">AFTERMATH</div>
+            <div id="turn-info">
+                <span id="turn-number">Turn 1</span>
+                <span id="time-of-day">Morning</span>
+                <span id="day-count">Day 1</span>
+            </div>
+            <div id="survival-goal" style="color:#888;font-size:11px;">
+                <span id="goal-text"></span>
+            </div>
+            <div id="top-actions">
+                <button id="btn-achievements" title="Achievements">Achievements</button>
+                <button id="btn-wiki" title="Encyclopedia">Wiki</button>
+                <button id="btn-settings" title="Settings">Settings</button>
+                <button id="btn-new-game" title="New Game">New Game</button>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div id="main-content">
+            <!-- Left Panel: Player -->
+            <aside id="player-panel">
+                <h2>SURVIVOR</h2>
+
+                <!-- Player Body -->
+                <div id="player-body">
+                    <div class="body-row">
+                        <div class="body-slot" id="slot-head" data-slot="head" title="Head">HEAD</div>
+                    </div>
+                    <div class="body-row body-row-arms">
+                        <div class="body-slot hand-slot" id="slot-left-hand" data-slot="leftHand" title="Left Hand">L.HAND</div>
+                        <div class="body-slot arm-slot" id="slot-left-arm" data-slot="leftArm" title="Left Arm">L.ARM</div>
+                        <div class="body-slot" id="slot-torso" data-slot="torso" title="Torso">TORSO</div>
+                        <div class="body-slot arm-slot" id="slot-right-arm" data-slot="rightArm" title="Right Arm">R.ARM</div>
+                        <div class="body-slot hand-slot" id="slot-right-hand" data-slot="rightHand" title="Right Hand">R.HAND</div>
+                    </div>
+                    <div class="body-row body-row-legs">
+                        <div class="body-slot leg-slot" id="slot-left-leg" data-slot="leftLeg" title="Left Leg">L.LEG</div>
+                        <div class="body-slot leg-slot" id="slot-right-leg" data-slot="rightLeg" title="Right Leg">R.LEG</div>
+                    </div>
+                </div>
+
+                <!-- Player Stats -->
+                <div id="player-stats">
+                    <div class="stat-bar">
+                        <label>Strength</label>
+                        <div class="bar-container">
+                            <div class="bar bar-strength" id="bar-strength"></div>
+                        </div>
+                        <span class="stat-value" id="stat-strength">10/10</span>
+                    </div>
+                    <div class="stat-bar">
+                        <label>Temperature</label>
+                        <div class="bar-container">
+                            <div class="bar bar-temp" id="bar-temp"></div>
+                        </div>
+                        <span class="stat-value" id="stat-temp">Comfortable</span>
+                    </div>
+                    <div class="stat-bar">
+                        <label>Hydration</label>
+                        <div class="bar-container">
+                            <div class="bar bar-water" id="bar-water"></div>
+                        </div>
+                        <span class="stat-value" id="stat-water">OK</span>
+                    </div>
+                </div>
+
+                <!-- Inventory -->
+                <div id="inventory">
+                    <h3>Inventory <span id="inv-weight">(0/20 kg)</span></h3>
+                    <div id="inventory-grid"></div>
+                </div>
+            </aside>
+
+            <!-- Center: Map -->
+            <main id="map-area">
+                <div id="map-controls">
+                    <button id="btn-zoom-in" title="Zoom In">+</button>
+                    <button id="btn-zoom-out" title="Zoom Out">-</button>
+                    <button id="btn-center-player" title="Center on Player">@</button>
+                    <span id="biome-label"></span>
+                    <span id="height-label"></span>
+                </div>
+                <canvas id="map-canvas"></canvas>
+                <div id="hex-tooltip" class="tooltip hidden"></div>
+            </main>
+
+            <!-- Right Panel: Actions & Log -->
+            <aside id="right-panel">
+                <!-- Actions -->
+                <div id="actions-panel">
+                    <h3>Actions <span id="actions-remaining"></span></h3>
+                    <div id="action-buttons">
+                        <button class="action-btn" id="btn-move" data-action="move" title="Move to adjacent hex">Move</button>
+                        <button class="action-btn" id="btn-search" data-action="search" title="Search for food/resources">Search</button>
+                        <button class="action-btn" id="btn-gather" data-action="gather" title="Pick up resource">Gather</button>
+                        <button class="action-btn" id="btn-craft" data-action="craft" title="Craft items">Craft</button>
+                        <button class="action-btn" id="btn-attack" data-action="attack" title="Attack animal">Attack</button>
+                        <button class="action-btn" id="btn-use" data-action="use" title="Use item">Use Item</button>
+                        <button class="action-btn" id="btn-climb" data-action="climb" title="Climb tree/rock">Climb</button>
+                        <button class="action-btn" id="btn-build" data-action="build" title="Build structure">Build</button>
+                        <button class="action-btn" id="btn-rest" data-action="rest" title="Rest (+1 STR)">Rest</button>
+                        <button class="action-btn" id="btn-end-phase" data-action="endturn" title="End current phase">End Phase</button>
+                    </div>
+                </div>
+
+                <!-- Current Hex Info -->
+                <div id="hex-info">
+                    <h3>Current Location</h3>
+                    <div id="hex-contents"></div>
+                </div>
+
+                <!-- Game Log -->
+                <div id="game-log">
+                    <h3>Log</h3>
+                    <div id="log-entries"></div>
+                </div>
+            </aside>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-overlay" class="hidden">
+        <div id="modal-content">
+            <div id="modal-header">
+                <h2 id="modal-title"></h2>
+                <button id="modal-close">&times;</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- New Game Dialog -->
+    <div id="new-game-overlay" class="overlay">
+        <div id="new-game-dialog">
+            <h1>AFTERMATH</h1>
+            <p class="subtitle">Survive. Explore. Adapt.</p>
+            <div class="setting-group">
+                <label>Scenario Difficulty</label>
+                <select id="difficulty-select">
+                    <option value="1">1 - Sanctuary (Very Easy)</option>
+                    <option value="2">2 - Haven</option>
+                    <option value="3">3 - Frontier</option>
+                    <option value="4">4 - Wasteland</option>
+                    <option value="5" selected>5 - Survival (Normal)</option>
+                    <option value="6">6 - Hardship</option>
+                    <option value="7">7 - Desolation</option>
+                    <option value="8">8 - Apocalypse</option>
+                    <option value="9">9 - Extinction</option>
+                    <option value="10">10 - Oblivion (Impossible)</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>Starting Strength</label>
+                <input type="range" id="strength-select" min="1" max="10" value="10">
+                <span id="strength-value">10</span>
+            </div>
+            <div class="setting-group">
+                <label>Map Size</label>
+                <select id="mapsize-select">
+                    <option value="small">Small (5x5 biomes)</option>
+                    <option value="medium" selected>Medium (10x10 biomes)</option>
+                    <option value="large">Large (20x20 biomes)</option>
+                    <option value="huge">Huge (30x30 biomes)</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>World Seed (optional)</label>
+                <input type="text" id="seed-input" placeholder="Random">
+            </div>
+
+            <details style="margin:12px 0;text-align:left;">
+                <summary style="color:#e74c3c;cursor:pointer;font-size:12px;letter-spacing:1px;">WORLD CONFIGURATION</summary>
+                <div style="margin-top:8px;">
+                    <div class="setting-group">
+                        <label>Animal Species Variety</label>
+                        <select id="animal-variety">
+                            <option value="minimal">Minimal (~200 species)</option>
+                            <option value="low">Low (~500 species)</option>
+                            <option value="medium" selected>Medium (~1000 species)</option>
+                            <option value="high">High (~2000 species)</option>
+                            <option value="extreme">Extreme (~4000+ species)</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>Plant &amp; Fungi Variety</label>
+                        <select id="plant-variety">
+                            <option value="minimal">Minimal (~200 species)</option>
+                            <option value="low">Low (~400 species)</option>
+                            <option value="medium" selected>Medium (~800 species)</option>
+                            <option value="high">High (~1000 species)</option>
+                            <option value="extreme">Extreme (~1200+ species)</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>Animal Density per Hex</label>
+                        <input type="range" id="animal-density" min="1" max="10" value="5">
+                        <span id="animal-density-value">5</span>
+                    </div>
+                    <div class="setting-group">
+                        <label>Plant Density per Hex</label>
+                        <input type="range" id="plant-density" min="1" max="10" value="5">
+                        <span id="plant-density-value">5</span>
+                    </div>
+                    <div class="setting-group">
+                        <label>Material Abundance</label>
+                        <select id="material-abundance">
+                            <option value="scarce">Scarce</option>
+                            <option value="low">Low</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="abundant">Abundant</option>
+                            <option value="rich">Very Rich</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>Aggressive Animal Ratio</label>
+                        <input type="range" id="aggression-ratio" min="0" max="10" value="5">
+                        <span id="aggression-ratio-value">5</span>
+                    </div>
+                    <div class="setting-group">
+                        <label>Water Source Frequency</label>
+                        <select id="water-frequency">
+                            <option value="rare">Rare (Desert survival)</option>
+                            <option value="low">Low</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="common">Common</option>
+                            <option value="abundant">Abundant</option>
+                        </select>
+                    </div>
+                    <div class="setting-group">
+                        <label>Rare Material Chance</label>
+                        <select id="rare-chance">
+                            <option value="none">None</option>
+                            <option value="very_low">Very Low</option>
+                            <option value="low">Low</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="high">High</option>
+                            <option value="very_high">Very High</option>
+                        </select>
+                    </div>
+                </div>
+            </details>
+
+            <button id="btn-start-game" class="primary-btn">Begin Survival</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
