@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Cybermacaw</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#120e2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one-screen terrarium. Header strip, live canvas habitat, vital meters, action dock; sub-menus rise as sheets. */
+:root{
+  --night:#120e2a;      /* habitat ground: deep indigo */
+  --panel:#1c1740;      /* raised surfaces */
+  --panel-2:#26205a;
+  --line:#3a3277;
+  --ink:#ecebff;        /* primary text */
+  --ink-dim:#a29fd0;    /* secondary text */
+  --scarlet:#ff3b4e;    /* macaw red: alerts, love */
+  --gold:#ffc531;       /* macaw yellow: energy, highlights */
+  --cobalt:#3f7bff;     /* macaw blue: primary accent */
+  --cyan:#5ef0ff;       /* cyber glow */
+  --ok:#4fe39a;
+  --font-display:"Chakra Petch","Avenir Next Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--night);color:var(--ink);font:15px/1.45 var(--font-body);overflow:hidden;overscroll-behavior:none;
+  padding-left:max(0px,env(safe-area-inset-left,0px));padding-right:max(0px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+#app{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;position:relative}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* header */
+header{display:flex;align-items:center;gap:10px;padding-block:calc(env(safe-area-inset-top,0px) + 10px) 8px}
+#nameBox{min-width:0;flex:1}
+#petName{font:700 22px/1.1 var(--font-display);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#petMeta{font:12px/1.3 var(--font-mono);color:var(--ink-dim);letter-spacing:.04em;text-transform:uppercase}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font:600 12px/1 var(--font-body);white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--cyan));box-shadow:0 0 8px var(--c,var(--cyan))}
+#bondChip{font-family:var(--font-mono);font-weight:500}
+#bondChip svg{width:13px;height:13px;fill:var(--scarlet)}
+
+/* stage */
+#stage{flex:1;position:relative;min-height:0;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bubble{position:absolute;left:50%;top:6%;transform:translateX(-50%) scale(.9);max-width:min(84%,360px);background:var(--ink);color:#151033;
+  padding:9px 14px;border-radius:16px;font:600 15px/1.35 var(--font-body);text-align:center;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;box-shadow:0 6px 30px #0008}
+#bubble.show{opacity:1;transform:translateX(-50%) scale(1)}
+#bubble.sys{background:#0b2730;color:var(--cyan);font:500 13px/1.4 var(--font-mono);border:1px solid #1f6b7a}
+#toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--panel-2);border:1px solid var(--line);padding:7px 12px;border-radius:10px;
+  font:12px/1.3 var(--font-mono);color:var(--ink);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast.show{opacity:1}
+#hint{position:absolute;left:0;right:0;bottom:44px;text-align:center;font:12px var(--font-mono);color:var(--ink-dim);pointer-events:none}
+
+/* vitals */
+#vitals{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding-block:8px 6px}
+.vital{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.meter{width:100%;height:6px;border-radius:3px;background:var(--panel-2);overflow:hidden}
+.meter b{display:block;height:100%;width:50%;background:var(--c);border-radius:3px;transition:width .6s}
+.vital span{font:600 10px/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-dim)}
+.vital.low span{color:var(--scarlet);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.4}}
+
+/* dock */
+#dock{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding-block:6px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:9px 4px 8px;border-radius:14px;background:var(--panel);border:1px solid var(--line);cursor:pointer;
+  font:600 12px/1 var(--font-body);letter-spacing:.02em;transition:transform .1s,background .2s}
+.act:active{transform:scale(.94);background:var(--panel-2)}
+.act svg{width:22px;height:22px;stroke:var(--ic,var(--cyan));fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.act:focus-visible,.opt:focus-visible,.btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.act[disabled]{opacity:.35}
+
+/* sheets */
+#scrim{position:fixed;inset:0;background:#05031299;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+#scrim.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;max-height:82%;background:var(--panel);border-top:1px solid var(--line);border-radius:22px 22px 0 0;
+  transform:translateY(105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:21;display:flex;flex-direction:column}
+#sheet.on{transform:none}
+#sheetHead{display:flex;align-items:center;justify-content:space-between;padding-block:14px 8px}
+#sheetTitle{font:700 18px var(--font-display);letter-spacing:.03em}
+#sheetClose{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:6px 10px;cursor:pointer;font-size:13px}
+#sheetBody{overflow-y:auto;padding-block:4px calc(env(safe-area-inset-bottom,0px) + 18px);-webkit-overflow-scrolling:touch}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.opt{text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:11px 12px;cursor:pointer;display:flex;flex-direction:column;gap:3px;min-width:0}
+.opt:active{transform:scale(.97)}
+.opt b{font:600 14px var(--font-body)}
+.opt small{color:var(--ink-dim);font-size:12px;line-height:1.3}
+.opt .stars{font:11px var(--font-mono);color:var(--gold)}
+.sec{font:600 11px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:18px 0 8px}
+.sec:first-child{margin-top:4px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{white-space:nowrap;background:var(--cobalt);border:0;border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer;color:#fff}
+.btn.ghost{background:var(--panel-2);border:1px solid var(--line);color:var(--ink)}
+.btn.danger{background:var(--scarlet)}
+input[type=text],textarea{width:100%;background:var(--night);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:11px 12px;font:15px var(--font-body)}
+textarea{font:12px var(--font-mono);height:110px}
+.trait{display:grid;grid-template-columns:96px 1fr 30px;gap:10px;align-items:center;margin:7px 0;font-size:13px}
+.trait .meter{height:8px}
+.trait em{font:normal 11px var(--font-mono);color:var(--ink-dim);text-align:right}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.kv dt{color:var(--ink-dim)}.kv dd{margin:0;font-family:var(--font-mono);font-size:12.5px}
+.words{display:flex;flex-wrap:wrap;gap:6px}
+.word{background:var(--night);border:1px solid var(--line);border-radius:8px;padding:4px 8px;font:12px var(--font-mono)}
+.word.learning{opacity:.5;border-style:dashed}
+.log{list-style:none;margin:0;padding:0;font-size:13px}
+.log li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff0d}
+.log time{font:11px var(--font-mono);color:var(--ink-dim);padding-top:2px}
+.prose{color:var(--ink-dim);font-size:13px;margin:6px 0;max-width:65ch}
+.talklog{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-height:200px;overflow-y:auto}
+.talklog p{margin:0;padding:7px 11px;border-radius:12px;max-width:85%;font-size:14px}
+.talklog .me{align-self:flex-end;background:var(--cobalt);color:#fff}
+.talklog .it{align-self:flex-start;background:var(--panel-2)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:7px 12px;cursor:pointer;font-size:13px}
+.seg button.on{background:var(--cobalt);color:#fff}
+
+/* echo game */
+#echo{position:absolute;inset:0;display:none;align-items:flex-end;justify-content:center;padding-bottom:14px;pointer-events:none}
+#echo.on{display:flex}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;width:min(92%,420px);pointer-events:auto}
+.pad{aspect-ratio:1;max-width:100%;border-radius:18px;border:2px solid #ffffff22;background:var(--pc);opacity:.45;cursor:pointer;transition:opacity .08s,transform .08s}
+.pad.lit{opacity:1;transform:scale(1.06);box-shadow:0 0 24px var(--pc)}
+#echoInfo{position:absolute;top:10px;left:0;right:0;text-align:center;font:600 13px var(--font-mono);color:var(--gold)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="gut">
+    <div id="nameBox"><div id="petName">Cybermacaw</div><div id="petMeta">booting…</div></div>
+    <span class="chip" id="moodChip"><i></i><span>—</span></span>
+    <span class="chip" id="bondChip" title="Bond"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"/></svg><span>0</span></span>
+  </header>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="bubble"></div>
+    <div id="hint"></div>
+    <div id="echo"><div id="echoInfo"></div><div id="pads"></div></div>
+    <div id="toast"></div>
+  </div>
+  <div id="vitals" class="gut"></div>
+  <nav id="dock" class="gut"></nav>
+</div>
+<div id="scrim"></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div id="sheetHead" class="gut"><div id="sheetTitle"></div><button id="sheetClose">Close</button></div>
+  <div id="sheetBody" class="gut"></div>
+</section>
+
+<script>
+"use strict";
+/* =========================================================================
+   CYBERMACAW — a virtual macaw with a drifting personality.
+   Sections: utils · data · state · simulation · mind · actions · voice
+             · audio · renderer · input · UI · persistence · boot
+   ========================================================================= */
+
+/* ---------- utils ---------- */
+const clamp=(v,a=0,b=100)=>v<a?a:v>b?b:v;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const rand=(a=0,b=1)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const chance=p=>Math.random()<p;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MIN=60000, HOUR=60*MIN, DAY=24*HOUR;
+function wpick(list){ // [[item,weight],...]
+  let tot=0; for(const [,w] of list) tot+=Math.max(0,w);
+  let r=Math.random()*tot; for(const [it,w] of list){ r-=Math.max(0,w); if(r<=0) return it; }
+  return list[list.length-1][0];
+}
+function fmtAge(min){
+  if(min<60) return Math.floor(min)+"m";
+  if(min<1440) return Math.floor(min/60)+"h "+Math.floor(min%60)+"m";
+  return Math.floor(min/1440)+"d "+Math.floor((min%1440)/60)+"h";
+}
+function fmtClock(ts){const d=new Date(ts);return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});}
+function fmtDay(ts){const d=new Date(ts);const t=new Date();return d.toDateString()===t.toDateString()?fmtClock(ts):d.toLocaleDateString([], {month:"short",day:"numeric"});}
+
+/* ---------- data ---------- */
+const NEEDS=[
+  {k:"hunger", label:"Food",   c:"var(--gold)"},
+  {k:"energy", label:"Energy", c:"var(--cyan)"},
+  {k:"hygiene",label:"Clean",  c:"#8fd3ff"},
+  {k:"fun",    label:"Fun",    c:"var(--ok)"},
+  {k:"social", label:"Love",   c:"var(--scarlet)"},
+  {k:"health", label:"Health", c:"#c9a7ff"},
+];
+const TRAITS=[
+  {k:"curiosity",   label:"Curiosity",   lo:"Cautious", hi:"Inquisitive"},
+  {k:"playfulness", label:"Playfulness", lo:"Serious",  hi:"Goofy"},
+  {k:"affection",   label:"Affection",   lo:"Aloof",    hi:"Cuddly"},
+  {k:"boldness",    label:"Boldness",    lo:"Timid",    hi:"Fearless"},
+  {k:"temper",      label:"Temper",      lo:"Placid",   hi:"Fiery"},
+  {k:"chattiness",  label:"Chattiness",  lo:"Quiet",    hi:"Loudmouth"},
+  {k:"discipline",  label:"Discipline",  lo:"Stubborn", hi:"Eager"},
+];
+const FOODS={
+  seeds:  {name:"Seed mix",     desc:"Sunflower, millet, safflower.", hunger:18, fun:1,  health:1,  energy:0, hyg:0,  color:"#d9b56a"},
+  mango:  {name:"Mango slice",  desc:"Sweet and very messy.",         hunger:15, fun:5,  health:2,  energy:2, hyg:-4, color:"#ffb020"},
+  nut:    {name:"Brazil nut",   desc:"Shell on. Beak workout.",       hunger:22, fun:7,  health:1,  energy:0, hyg:0,  color:"#8a5a33"},
+  chili:  {name:"Chili pepper", desc:"Macaws don't feel the burn.",   hunger:8,  fun:11, health:2,  energy:4, hyg:0,  color:"#ff2a2a"},
+  chip:   {name:"Data chip",    desc:"Crunchy compressed packets.",   hunger:6,  fun:4,  health:0,  energy:16,hyg:0,  color:"#5ef0ff"},
+  cookie: {name:"Glitch cookie",desc:"Junk food. Pure joy, low specs.",hunger:10,fun:13, health:-5, energy:3, hyg:-2, color:"#c98bff"},
+};
+const TRICKS={
+  wave:{name:"Wave",  diff:1.0, desc:"Lifts a wing hello."},
+  nod: {name:"Nod",   diff:0.8, desc:"Bobs its head yes."},
+  spin:{name:"Spin",  diff:1.4, desc:"A full turn on the perch."},
+  flip:{name:"Backflip",diff:2.2,desc:"Hard. Needs real trust."},
+  hang:{name:"Upside-down",diff:1.8,desc:"Hangs from the perch."},
+};
+const FORMS={
+  chick:   {name:"Chick",    body:"#9aa3c0",belly:"#c8cde0",w1:"#8f98b6",w2:"#828caa",w3:"#737e9e",tA:"#8f98b6",tB:"#737e9e",face:"#eef0f8",line:"#c7cce0",beakU:"#d8d2c8",beakL:"#3a3a44",circ:"#7fd8ff",eye:"#151525"},
+  scarlet: {name:"Scarlet",  body:"#e2283a",belly:"#ee3a4b",w1:"#d81f33",w2:"#ffc531",w3:"#2f6bff",tA:"#e2283a",tB:"#2f6bff",face:"#f6efe8",line:"#e0606c",beakU:"#efe3cf",beakL:"#22232b",circ:"#62e6ff",eye:"#f3e3a0"},
+  prism:   {name:"Prism",    body:"#3a46d6",belly:"#4655e6",w1:"#3440c8",w2:"#22d3ee",w3:"#a855f7",tA:"#3a46d6",tB:"#a855f7",face:"#ffd84a",line:"#ffd84a",beakU:"#2a2a36",beakL:"#1b1b24",circ:"#ff6bf2",eye:"#2a1a10"},
+  sentinel:{name:"Sentinel", body:"#2e9a52",belly:"#3fb064",w1:"#2a8e4b",w2:"#e9c23b",w3:"#2563eb",tA:"#b4432b",tB:"#2563eb",face:"#f3e6e0",line:"#3a7a4a",beakU:"#3a3a40",beakL:"#1e1e24",circ:"#ffd166",eye:"#f0dc90"},
+  glitch:  {name:"Glitch",   body:"#231f3a",belly:"#2e2850",w1:"#1e1a33",w2:"#ff2bd6",w3:"#00f0ff",tA:"#ff2bd6",tB:"#00f0ff",face:"#d8d6ea",line:"#ff2bd6",beakU:"#b9b6d0",beakL:"#0e0c18",circ:"#ff2bd6",eye:"#ff2bd6"},
+  oracle:  {name:"Oracle",   body:"#7a3ae8",belly:"#8b50f0",w1:"#6e30d8",w2:"#f5f3ff",w3:"#38bdf8",tA:"#7a3ae8",tB:"#38bdf8",face:"#ffffff",line:"#c4b5fd",beakU:"#f2eee6",beakL:"#2a2340",circ:"#ffe27a",eye:"#d9f6ff"},
+};
+const FORM_INFO={
+  scarlet:"The classic. Balanced upbringing, no extreme pulled it anywhere.",
+  prism:"Grew up loved and played with. Iridescent hyacinth plumage, gold eye ring.",
+  sentinel:"Trained and disciplined. Military-green with a tactical visor.",
+  glitch:"Shaped by neglect or a fiery temper. Corrupted plumage that flickers.",
+  oracle:"Raised on words and puzzles. Violet plumage and a floating halo.",
+};
+const STAGES=[{k:"chick",until:1440,label:"Chick"},{k:"juvenile",until:3*1440,label:"Juvenile"},{k:"adult",until:30*1440,label:"Adult"},{k:"elder",until:Infinity,label:"Elder"}];
+const SQUAWKS={chick:["peep!","cheep cheep","*chirrr*","pip?","peep peep peep"],
+  big:["SKRAAAW!","rrrk?","brrrt.","KRAA!","eep!","*click click*","wheeooo~","*beak grind*","rrr-rrr","AWK!"]};
+const EMO={
+  elated:{label:"Elated",c:"#ffc531"}, happy:{label:"Happy",c:"#4fe39a"}, content:{label:"Content",c:"#5ef0ff"},
+  calm:{label:"Calm",c:"#8fb4ff"}, drowsy:{label:"Drowsy",c:"#8a84c9"}, bored:{label:"Bored",c:"#a29fd0"},
+  restless:{label:"Restless",c:"#ffa94d"}, sad:{label:"Sad",c:"#6b8cff"}, anxious:{label:"Anxious",c:"#ffd166"},
+  grumpy:{label:"Grumpy",c:"#ff7b54"}, angry:{label:"Angry",c:"#ff3b4e"}, hungry:{label:"Hungry",c:"#ffb020"},
+  exhausted:{label:"Exhausted",c:"#7d7aa8"}, unwell:{label:"Unwell",c:"#b48cff"}, asleep:{label:"Asleep",c:"#5b57a0"},
+  offline:{label:"Safe mode",c:"#5a5a70"}, egg:{label:"Incubating",c:"#5ef0ff"},
+};
+
+/* ---------- state ---------- */
+const SAVE_KEY="cybermacaw.v1";
+let S=null;           // the save
+let dirty=false;
+
+function newState(){
+  const r=()=>clamp(rand(0.2,0.8),0,1);
+  const traits={}; for(const t of TRAITS) traits[t.k]=r();
+  const taste={}; for(const f in FOODS) taste[f]=+(rand(-0.4,1)).toFixed(2);
+  taste.chili=Math.max(taste.chili,0.3); // they love it, almost all of them
+  const now=Date.now();
+  return {
+    v:1, created:now, savedAt:now, lastTick:now, name:"", stage:"egg", form:"chick",
+    warmth:0, hatched:0, ageMin:0,
+    needs:{hunger:70,energy:80,hygiene:90,fun:60,social:50,health:100},
+    traits, traits0:{...traits}, taste, foodSeen:{}, recentFoods:[],
+    bond:8, valence:0, arousal:0, boost:0, stim:0, annoy:0,
+    asleep:false, lightsOff:false, sick:false, offline:false, droppings:0, digest:0,
+    neglectH:0, words:{}, tricks:{}, counts:{}, best:{echo:0},
+    visits:{hours:Array(24).fill(0),days:[],streak:0,last:now},
+    log:[], talk:[], settings:{sound:true,warp:1,smart:true}, lastSeen:now,
+  };
+}
+function logEvent(text,kind="ev",ts){S.log.unshift({t:ts||Date.now(),x:text,k:kind}); if(S.log.length>160) S.log.length=160; dirty=true;}
+function count(k,n=1){S.counts[k]=(S.counts[k]||0)+n;}
+function stageOf(){ if(S.stage==="egg") return "egg"; for(const st of STAGES) if(S.ageMin<st.until) return st.k; return "elder"; }
+function stageLabel(){const k=stageOf(); return k==="egg"?"Egg":STAGES.find(s=>s.k===k).label;}
+function plasticity(){return {egg:1,chick:1,juvenile:.7,adult:.4,elder:.2}[stageOf()];}
+function nudge(k,amt){ S.traits[k]=clamp(S.traits[k]+amt*plasticity(),0.02,0.98); dirty=true; }
+function addBond(a){ if(a>0) a*= (1-S.bond/140); S.bond=clamp(S.bond+a); }
+function feel(boost,stim=0){ S.boost=clamp(S.boost+boost,-1.2,1.2); S.stim=clamp(S.stim+stim,0,1.5); }
+function isNight(ts=Date.now()){const h=new Date(ts).getHours(); return h>=22||h<7;}
+
+/* ---------- simulation ----------
+   step(dt) advances the bird by dt simulated minutes. Used both live (each second)
+   and for catching up on time the app was closed, minute by minute. */
+function step(dt, ts, live){
+  if(S.stage==="egg"){ S.warmth=clamp(S.warmth-dt*1.5); return; }
+  const N=S.needs, T=S.traits, h=dt/60;
+  S.ageMin+=dt;
+  const sleeping=S.asleep;
+  if(!sleeping){
+    N.hunger -= h*7*(1+ (S.sick?0.2:0));
+    N.energy -= h*(5.5+(S.sick?3:0)+S.stim*3);
+    N.hygiene-= h*(2.6+S.droppings*0.9);
+    N.fun    -= h*(6+T.playfulness*6)*(stageOf()==="elder"?0.6:1);
+    N.social -= h*(3+T.affection*5)*(1+S.bond/200);
+  } else {
+    N.hunger -= h*2.4; N.energy += h*(S.lightsOff?17:12); N.hygiene-=h*(0.8+S.droppings*0.5); N.fun-=h*0.8; N.social-=h*0.6;
+  }
+  // digestion -> droppings
+  if(S.digest>0){ S.digest-=dt; if(S.digest<=0 && S.droppings<6){ S.droppings++; if(live) spawnDropping(); } }
+  // illness
+  if(!S.sick && (N.hygiene<18||N.health<35) && chance(h*0.12)){ S.sick=true; logEvent("Caught a firmware bug. Needs a patch.","bad",ts); }
+  if(S.sick) N.health -= h*3;
+  let crit=0; for(const k of ["hunger","energy","hygiene"]) if(N[k]<10) crit++;
+  if(crit) N.health -= h*4*crit;
+  else if(!S.sick && N.hunger>45 && N.energy>35 && N.hygiene>45) N.health += h*3;
+  // neglect shapes personality
+  const lowNeeds=["hunger","fun","social","hygiene"].filter(k=>N[k]<20).length;
+  if(lowNeeds){ S.neglectH+=h*lowNeeds; S.bond=clamp(S.bond-h*0.8*lowNeeds); nudge("temper",h*0.01*lowNeeds); nudge("affection",-h*0.006*lowNeeds); }
+  if(N.social<15 && !sleeping){ nudge("boldness",-h*0.004); }
+  for(const n of NEEDS) N[n.k]=clamp(N[n.k]);
+  // safe mode
+  if(!S.offline && N.health<=0){ S.offline=true; S.asleep=true; logEvent("Entered safe mode. Health hit zero.","bad",ts); }
+  if(S.offline && N.health>30){ S.offline=false; S.asleep=false; logEvent("Rebooted from safe mode. It remembers.","good",ts); S.bond=clamp(S.bond-15); }
+  // emotional decay
+  S.boost*=Math.pow(0.5,dt/25); S.stim*=Math.pow(0.5,dt/6); S.annoy*=Math.pow(0.5,dt/(10+S.traits.temper*25));
+  // circadian / autonomous sleep
+  if(!S.offline){
+    const night=isNight(ts);
+    if(!sleeping){
+      if(N.energy<12 || (S.lightsOff && N.energy<85) || (night && N.energy<60 && chance(h*2))){ S.asleep=true; logEvent("Fell asleep.","sleep",ts); if(live) onSleepChange(); }
+    } else {
+      const rested=N.energy>96, wakeHour=!night && N.energy>60 && !S.lightsOff;
+      if((rested && (!S.lightsOff || !night)) || (wakeHour && chance(h*3)) || N.hunger<8){ S.asleep=false; if(!night) S.lightsOff=false; logEvent(N.hunger<8?"Woke up starving.":"Woke up.","sleep",ts); if(live) onSleepChange(); }
+    }
+  }
+  // self-entertainment while alone
+  if(!sleeping && !live && chance(h*0.5)){ if(T.playfulness>0.5){N.fun+=4;} if(N.hygiene<70 && chance(.5)) N.hygiene+=3; }
+  // growing up
+  const st=stageOf();
+  if(S.lastStage!==st){ if(S.lastStage) onStage(st,ts,live); S.lastStage=st; }
+  computeMood();
+}
+function onStage(st,ts,live){
+  if(st==="juvenile"){ S.form="scarlet"; logEvent("Fledged. Now a juvenile with real feathers.","milestone",ts); }
+  if(st==="adult"){ S.form=decideForm(); logEvent(`Evolved into ${FORMS[S.form].name} form.`,"milestone",ts); }
+  if(st==="elder"){ logEvent("Became an elder. Wiser, calmer, slower.","milestone",ts); }
+  if(live){ flash=1; say(st==="adult"?`[EVOLUTION COMPLETE: ${FORMS[S.form].name.toUpperCase()}]`:"[UPGRADE INSTALLED]",true); sfx("evolve"); }
+}
+function decideForm(){
+  const T=S.traits, words=Object.values(S.words).filter(w=>w.learned).length, tricks=Object.values(S.tricks).filter(t=>t>=100).length;
+  const score={
+    glitch:(S.neglectH/12)+(T.temper-0.5)*3,
+    oracle:words/6+(T.curiosity-0.5)*3,
+    sentinel:tricks/2+(T.discipline-0.5)*3,
+    prism:S.bond/60+(T.playfulness-0.5)*2+(T.affection-0.5)*2,
+    scarlet:0.9,
+  };
+  return Object.entries(score).sort((a,b)=>b[1]-a[1])[0][0];
+}
+
+/* catch-up when the app was closed */
+function catchUp(){
+  const now=Date.now(); let gap=(now-S.lastTick)/MIN;
+  if(gap<1.5){ return null; }
+  const cap=Math.min(gap,14*1440);
+  const before={...S.needs}, logLen=S.log.length, beforeStage=stageOf();
+  let t=S.lastTick; const stepMin=cap>2880?5:1;
+  for(let m=0;m<cap;m+=stepMin){ t+=stepMin*MIN; step(stepMin,t,false); }
+  S.lastTick=now;
+  const newEvents=S.log.length-logLen;
+  return {gap, before, newEvents, grew:beforeStage!==stageOf()};
+}
+
+/* ---------- mind: mood & emotion ---------- */
+function computeMood(){
+  const N=S.needs,T=S.traits;
+  const w={hunger:1.3,energy:0.9,hygiene:0.6,fun:1,social:0.9+T.affection*0.6,health:1.2};
+  let tot=0,ws=0; for(const k in w){ tot+=N[k]*w[k]; ws+=w[k]; }
+  const wellbeing=(tot/ws-50)/50;           // -1..1
+  const minNeed=Math.min(N.hunger,N.fun,N.social,N.energy);
+  let v=wellbeing*0.65 + S.boost*0.5 + (S.bond-40)/250 - S.annoy*0.5 - (minNeed<20?0.3:0) - (S.sick?0.25:0);
+  let a=(N.energy-50)/80 + S.stim*0.6 + S.annoy*0.4 + (T.playfulness-0.5)*0.3 - (S.asleep?1:0);
+  S.valence=clamp(v,-1,1); S.arousal=clamp(a,-1,1);
+}
+function emotion(){
+  if(S.stage==="egg") return "egg";
+  if(S.offline) return "offline";
+  if(S.asleep) return "asleep";
+  const N=S.needs,v=S.valence,a=S.arousal;
+  if(S.annoy>0.55) return S.traits.temper>0.45||S.annoy>0.9?"angry":"grumpy";
+  if(S.sick||N.health<30) return "unwell";
+  if(N.hunger<18) return "hungry";
+  if(N.energy<15) return "exhausted";
+  if(v>0.5&&a>0.25) return "elated";
+  if(v>0.28) return a>0.05?"happy":"content";
+  if(v>0) return a<-0.25?"drowsy":"calm";
+  if(v>-0.3) return N.fun<35?"bored":(a>0.2?"restless":"calm");
+  if(a>0.25) return S.traits.temper>0.55?"angry":"anxious";
+  return "sad";
+}
+
+/* ---------- actions ---------- */
+function blocked(kind){
+  if(S.stage==="egg"){ say("*the egg hums faintly*"); return true; }
+  if(S.offline && kind!=="medicine" && kind!=="feed" && kind!=="clean"){ say("[SAFE MODE] Only feeding, cleaning and patches work right now.",true); return true; }
+  if(S.asleep && kind!=="lights" && !S.offline){
+    // waking it up is rude
+    S.asleep=false; S.annoy=clamp(S.annoy+0.5+S.traits.temper*0.4,0,1.5); feel(-0.3,0.4); addBond(-1.5); nudge("temper",0.01); count("woken");
+    logEvent("You woke it up. It is not pleased.","bad"); onSleepChange(); queue("ruffle",1); say(pick(["RRRK!! …","*glares at you*","SKRAW. too early.","[SLEEP INTERRUPTED]"]),false,true);
+    return true;
+  }
+  return false;
+}
+function feed(fk){
+  if(blocked("feed")) return;
+  const f=FOODS[fk], N=S.needs, T=S.traits;
+  if(N.hunger>94 && !S.offline){ queue("turnaway",1.6); say(pick(["*turns its beak away*","full. FULL.","[CAPACITY REACHED]","nope."])); feel(-0.05); return; }
+  const repeat=S.recentFoods.filter(x=>x===fk).length;
+  let pleasure=S.taste[fk]-repeat*0.22+(N.hunger<30?0.3:0)+(fk==="nut"?T.curiosity*0.2:0);
+  if(pleasure<-0.15 && N.hunger>35 && T.temper>0.5 && chance(.6)){
+    queue("fling",1.2); say(pick(["*flings it across the habitat*","PTOO.","no. NO.","*drops it on purpose*"]));
+    S.annoy=clamp(S.annoy+0.15,0,1.5); feel(-0.1); learnTaste(fk,pleasure); return;
+  }
+  N.hunger=clamp(N.hunger+f.hunger); N.fun=clamp(N.fun+f.fun*(pleasure>0?1:0.3)); N.health=clamp(N.health+f.health);
+  N.energy=clamp(N.energy+f.energy); N.hygiene=clamp(N.hygiene+f.hyg);
+  S.digest=S.digest>0?S.digest:rand(35,80);
+  S.recentFoods.push(fk); if(S.recentFoods.length>5) S.recentFoods.shift();
+  feel(pleasure*0.45,0.15); addBond(0.6+Math.max(0,pleasure)); learnTaste(fk,pleasure); count("fed");
+  if(S.offline) N.health=clamp(N.health+6);
+  queue("eat",fk==="nut"?3.2:2.2,{color:f.color});
+  later(fk==="nut"?3:2,()=>{
+    if(pleasure>0.6) say(pick(fk==="chili"?["HOT HOT. MORE.","*happy screech*","spicy. good."]:["mmmMM!","*happy beak clicks*","MORE!","yum yum","[TASTE: EXCELLENT]"]));
+    else if(pleasure>0.1) say(pick(["*crunch*","mm.","ok.","*nibble nibble*"]));
+    else say(pick(["…meh.","*eats it reluctantly*","[TASTE: TOLERABLE]","again this?"]));
+    if(pleasure>0.6) burst("heart",3);
+  });
+  if(repeat>=2) toast("It's getting tired of "+f.name.toLowerCase()+". Variety helps.");
+}
+function learnTaste(fk,p){ const s=S.foodSeen[fk]||{n:0,sum:0}; s.n++; s.sum+=p; S.foodSeen[fk]=s; }
+
+function play(kind){
+  if(blocked("play")) return;
+  const N=S.needs,T=S.traits;
+  if(N.energy<14){ say(pick(["too… tired…","*yawns*","[ENERGY CRITICAL]"])); queue("yawn",1.5); return; }
+  count("play"); count("play_"+kind);
+  if(kind==="ball"){
+    const caught=chance(0.35+T.playfulness*0.4+(N.energy/250));
+    N.energy=clamp(N.energy-7); queue("catch",2.2,{caught});
+    later(1.2,()=>{ if(caught){ N.fun=clamp(N.fun+12+T.playfulness*10); feel(0.35,0.4); addBond(1.2); nudge("playfulness",0.012); say(pick(["GOT IT!","*squawks proudly*","again! AGAIN!","[TARGET ACQUIRED]"])); burst("spark",8);} else { N.fun=clamp(N.fun+5); feel(0.05,0.3); say(pick(["missed. rrrk.","*stares at the ball*","you threw it wrong."])); } });
+  }
+  if(kind==="dance"){
+    const likes=0.3+T.playfulness*0.5+T.chattiness*0.2;
+    N.energy=clamp(N.energy-5); N.fun=clamp(N.fun+10*likes+4); N.social=clamp(N.social+6); feel(0.3*likes,0.5); addBond(1); nudge("playfulness",0.008);
+    queue("dance",4.5); playTune(); later(1,()=>say(pick(["*head-bang*","DANCE DANCE","♪ rrrr ♪","bob bob bob"])));
+  }
+  if(kind==="forage"){
+    N.energy=clamp(N.energy-4); N.hunger=clamp(N.hunger+6); N.fun=clamp(N.fun+8+T.curiosity*12); feel(0.25,0.3); nudge("curiosity",0.012); addBond(0.6);
+    queue("forage",4); later(4,()=>{ say(pick(["*shreds the box to confetti*","FOUND IT!","[PUZZLE SOLVED]","treasure!"])); burst("paper",14); });
+  }
+  if(kind==="mirror"){
+    queue("tiltcurious",2.2);
+    if(T.boldness<0.35){ feel(-0.2,0.5); S.annoy=clamp(S.annoy+0.2,0,1.5); later(1.5,()=>say(pick(["WHO IS THAT","*puffs up at the intruder*","rrrrRRR!"]))); nudge("boldness",0.01);}
+    else { N.social=clamp(N.social+8); N.fun=clamp(N.fun+6); feel(0.2,0.2); later(1.5,()=>say(pick(["pretty bird.","hello handsome.","*taps the mirror*", (S.name?S.name.toLowerCase()+"?":"me?")]))); }
+  }
+  if(kind==="echo"){ closeSheet(); startEcho(); }
+}
+function clean(kind){
+  if(blocked("clean")) return;
+  const N=S.needs;
+  if(kind==="mist"){
+    const likes=S.traits.boldness>0.3||S.bond>45;
+    N.hygiene=clamp(N.hygiene+38); count("bath");
+    queue("bath",3); burst("drop",22); later(3,()=>{queue("shake",1.2); burst("drop",12);});
+    if(likes){ feel(0.25,0.3); N.fun=clamp(N.fun+5); later(1,()=>say(pick(["*spreads wings into the mist*","rain! RAIN!","aaaah.","[COOLANT APPLIED]"]))); }
+    else { feel(-0.15,0.4); S.annoy=clamp(S.annoy+0.15,0,1.5); later(1,()=>say(pick(["SKRAW! wet!","*shakes angrily*","no bath. NO."]))); nudge("boldness",0.008);}
+  }
+  if(kind==="tidy"){
+    if(!S.droppings){ toast("Habitat is already spotless."); return; }
+    const n=S.droppings; S.droppings=0; N.hygiene=clamp(N.hygiene+6*n); droppingsVis.length=0; burst("spark",10); toast(`Cleared ${n} glitch dropping${n>1?"s":""}.`);
+  }
+  if(kind==="medicine"){
+    if(!S.sick && !S.offline && N.health>80){ toast("It's healthy. No patch needed."); return; }
+    S.sick=false; N.health=clamp(N.health+(S.offline?35:22)); S.annoy=clamp(S.annoy+0.2,0,1.5); feel(-0.1);
+    queue("ruffle",1); say(pick(["[PATCH 2.0.1 INSTALLED]","bleh.","*makes a face*","yuck. thanks."]),false); logEvent("Received a debug patch.","good"); count("medicine");
+  }
+  dirty=true;
+}
+function toggleLights(){
+  if(S.stage==="egg"){ toast("The egg doesn't mind the light."); return; }
+  if(S.offline){ toast("Safe mode: it's already powered down."); return; }
+  S.lightsOff=!S.lightsOff;
+  if(S.lightsOff){
+    if(S.needs.energy<80||isNight()){ if(!S.asleep){ later(1.5,()=>{ if(S.lightsOff && !S.asleep){S.asleep=true; logEvent("Fell asleep.","sleep"); onSleepChange();}}); say(pick(["*yaaawn*","g'night.","[ENTERING SLEEP MODE]","*fluffs up*"])); } }
+    else { say(pick(["not tired!","*rattles in the dark*","lights. ON.","rrrk? why dark?"])); S.annoy=clamp(S.annoy+0.15,0,1.5); feel(-0.1,0.2); later(6,()=>{ if(S.lightsOff && !S.asleep){ S.lightsOff=false; toast("Too wired to sleep. Lights back on."); refreshDock(); }}); }
+  } else {
+    if(S.asleep && S.needs.energy<90){ S.asleep=false; S.annoy=clamp(S.annoy+0.3,0,1.5); feel(-0.2,0.3); say("RRK. bright.",false); logEvent("Lights came on and woke it.","sleep"); onSleepChange(); }
+    else if(S.asleep){ S.asleep=false; say(pick(["good morning!","*stretches*","[SYSTEMS ONLINE]"])); queue("stretch",2); onSleepChange(); }
+  }
+  refreshDock(); dirty=true;
+}
+function train(tk){
+  if(blocked("train")) return;
+  const T=S.traits,N=S.needs, tr=TRICKS[tk];
+  if(stageOf()==="chick"){ say(pick(["peep?","*falls over*","*chirr*"])); toast("Too young to learn tricks. Try again once it fledges."); return; }
+  if(N.energy<20||N.hunger<20){ say("…no."); toast("Too tired or hungry to focus."); return; }
+  const focus=0.25+T.discipline*0.45+(S.valence+1)*0.15+S.bond/300-S.annoy*0.4;
+  const ok=chance(clamp(focus/tr.diff,0.05,0.95));
+  N.energy=clamp(N.energy-5); N.fun=clamp(N.fun+(ok?6:-2)); count("train");
+  const p=S.tricks[tk]||0;
+  if(ok){
+    const gain=rand(14,24)*(0.6+T.discipline*0.6)/tr.diff;
+    S.tricks[tk]=clamp(p+gain); nudge("discipline",0.012); addBond(0.8); feel(0.2,0.2);
+    queue(tk,2.2); later(2.2,()=>{ if(S.tricks[tk]>=100 && p<100){ say(`[NEW SKILL: ${tr.name.toUpperCase()}]`,true); logEvent(`Learned a trick: ${tr.name}.`,"milestone"); burst("spark",16); sfx("evolve"); } else say(pick(["*does it, kind of*","like this?","rrk!","*proud fluff*"])); });
+  } else {
+    S.annoy=clamp(S.annoy+0.1*(1+T.temper),0,1.5); nudge("discipline",-0.004);
+    queue(chance(.5)?"turnaway":"tiltcurious",1.6); say(pick(["*ignores you*","rrrk?","*preens instead*","no thank you.","[COMMAND NOT RECOGNIZED]"]));
+  }
+  dirty=true; refreshSheet();
+}
+function perform(tk){
+  if(blocked("train")) return;
+  const T=S.traits, will=0.35+T.discipline*0.4+S.valence*0.3+S.bond/250-S.annoy*0.6;
+  if(chance(clamp(will,0.1,0.98))){ queue(tk,2.2); S.needs.fun=clamp(S.needs.fun+3); addBond(0.3); later(2.3,()=>{ burst("heart",2); say(pick(["ta-da!","*bows*","SKRAW!","[PERFORMANCE COMPLETE]"])); }); }
+  else { queue("turnaway",1.8); say(pick(["not now.","*pretends not to hear*","make me.","…later."])); }
+  closeSheet();
+}
+/* touch: petting & poking */
+const touchMem=[];
+function touchBird(zone, stroke){
+  if(S.stage==="egg"){ S.warmth=clamp(S.warmth+(stroke?2.5:7)); eggWobble=1; sfx("tap"); if(S.warmth>=100) hatch(); return; }
+  if(S.offline){ toast("Safe mode. Feed it, clean it or give it a patch."); return; }
+  const now=performance.now(); touchMem.push(now); while(touchMem.length && now-touchMem[0]>6000) touchMem.shift();
+  const T=S.traits,N=S.needs, over=touchMem.length>(stroke?40:7)+T.affection*8;
+  if(S.asleep){ if(stroke && zone==="head" && S.bond>50){ burst("heart",1); return; } blocked("touch"); return; }
+  if(over){
+    S.annoy=clamp(S.annoy+0.08,0,1.5);
+    if(S.annoy>0.6 && chance(0.4+T.temper*0.4)){ queue("bite",0.9); say(pick(["*NIP*","CHOMP.","enough!","[PERSONAL SPACE VIOLATION]"])); navigator.vibrate?.(80); addBond(-1.2); nudge("temper",0.006); touchMem.length=0; count("bites"); return; }
+  }
+  let like;
+  if(zone==="head"){ like=0.55+T.affection*0.5+S.bond/200; if(stroke){ N.social=clamp(N.social+0.9); like+=0.1; } }
+  else if(zone==="beak"){ like=0.2+T.playfulness*0.6; }
+  else if(zone==="body"){ like=-0.1+T.affection*0.5+(S.bond-50)/120; }
+  else if(zone==="tail"){ like=-0.45+T.playfulness*0.3; }
+  else like=0;
+  if(stroke){ if(Math.random()<0.88) return; } // continuous stroke: react occasionally, accumulate below
+  count("touch"); N.social=clamp(N.social+(like>0?3:0)); feel(like*0.12,0.08); addBond(like>0?0.25:-0.15);
+  if(like>0.3) nudge("affection",0.003);
+  if(like<0){ S.annoy=clamp(S.annoy+0.12,0,1.5); queue(zone==="tail"?"tailflick":"ruffle",0.8); if(chance(.5)) say(pick(zone==="tail"?["HEY. tail.","*whips tail away*","rrk!"]:["…","*sidesteps*","not there."])); }
+  else if(zone==="head"){ queue("lean",1.4); if(chance(.3)) say(pick(["scritch scritch","*leans into it*","mmmrrr","more.","*eyes close blissfully*"])); if(chance(.35)) burst("heart",1); }
+  else if(zone==="beak"){ queue("beaktap",0.8); if(chance(.4)) say(pick(["*taps your finger back*","click!","boop.","*gentle nibble*"])); }
+  else { queue("tiltcurious",1); }
+  sfx(S.stage==="chick"||stageOf()==="chick"?"chirp":"click");
+  dirty=true;
+}
+function hatch(){
+  S.stage="hatched"; S.hatched=Date.now(); S.ageMin=0; S.lastStage="chick"; S.needs.hunger=55; S.needs.social=60;
+  logEvent("Hatched! First thing it saw was you.","milestone"); flash=1; burst("shell",18); sfx("evolve");
+  later(1.2,()=>{ say("peep!"); openNameSheet(); });
+  refreshAll();
+}
+
+/* ---------- voice: words, learning, conversation ---------- */
+function normWord(w){return w.toLowerCase().replace(/[^a-z0-9áéíóúñçàèìòùãõâêîôûäëïöü' -]/gi,"").trim();}
+function hearPhrase(text){
+  const t=normWord(text); if(!t) return [];
+  const learnedNow=[];
+  const tokens=t.split(/\s+/).filter(w=>w.length>=2&&w.length<=14);
+  const units=new Set(tokens);
+  if(tokens.length>=2&&tokens.length<=3) units.add(tokens.join(" "));
+  const st=stageOf(); const need=Math.max(2,Math.round((st==="chick"?6:st==="juvenile"?4:3)-S.traits.curiosity*1.5));
+  for(const u of units){
+    const w=S.words[u]||(S.words[u]={n:0,learned:false,t:Date.now()});
+    w.n++; w.last=Date.now();
+    if(!w.learned && w.n>=need && Object.keys(S.words).length<400){ w.learned=true; w.t=Date.now(); learnedNow.push(u); logEvent(`Learned to say "${u}".`,"milestone"); nudge("chattiness",0.02); nudge("curiosity",0.01); }
+  }
+  // forget barely-heard words so the list stays small
+  const keys=Object.keys(S.words); if(keys.length>250){ for(const k of keys) if(!S.words[k].learned&&S.words[k].n<2&&Date.now()-S.words[k].last>DAY) delete S.words[k]; }
+  dirty=true; return learnedNow;
+}
+function knownWords(){return Object.entries(S.words).filter(([,w])=>w.learned).sort((a,b)=>b[1].n-a[1].n).map(([k])=>k);}
+function babble(){
+  const st=stageOf();
+  if(st==="chick") return pick(SQUAWKS.chick);
+  const kw=knownWords(); const T=S.traits;
+  if(kw.length && chance(0.35+T.chattiness*0.45)){
+    let s=wpick(kw.map((k,i)=>[k,S.words[k].n+3-i*0.2]));
+    if(st!=="juvenile" && kw.length>1 && chance(T.chattiness*0.5)) s+=" "+pick(kw);
+    if(st==="juvenile" && chance(.4)) s=s.replace(/([aeiou])/, "$1$1")+"?";
+    const e=emotion(); if(e==="elated"||e==="happy") s=s.toUpperCase()+"!";
+    return s;
+  }
+  return pick(SQUAWKS.big);
+}
+function moodLine(){
+  const e=emotion(), st=stageOf(), N=S.needs;
+  if(st==="chick") return pick(SQUAWKS.chick);
+  const sys=st!=="juvenile"&&chance(0.35);
+  const L={
+    hungry: sys?["[FUEL LOW]","[NUTRIENT LEVEL: "+Math.round(N.hunger)+"%]"]:["food? FOOD.","*rattles the bowl*","hungry hungry"],
+    exhausted: sys?["[BATTERY CRITICAL]"]:["*yaaawn*","sleepy…"],
+    bored: sys?["[STIMULATION REQUIRED]","[IDLE CYCLES: TOO MANY]"]:["*sighs dramatically*","play? play.","bored. BORED.","*chews the perch*"],
+    sad: sys?["[SOCIAL BUFFER EMPTY]"]:["…","*quiet chirp*","miss you."],
+    anxious:["*feathers flat*","rrrk…?","what was that?"],
+    angry:["RRRAAAWK!","*pinned eyes*","grrr."],
+    grumpy:["hmph.","*turns its back*","rrk."],
+    unwell: sys?["[ERROR 0x5ICK]","[DIAGNOSTIC: UNWELL]"]:["*coughs a little static*","not good…"],
+    elated:["SKRAAAW!!","best day!","*wing flaps of joy*","LOVE YOU"],
+    happy:["*happy chatter*","rrrr-ee!","hi hi hi"],
+    content:["*soft beak grind*","mm.","*fluffs contentedly*"],
+    calm:["*preens quietly*","…","rrr."],
+    drowsy:["*slow blink*","mm… sleepy"],
+    restless:["*paces the perch*","go go go","rrrk rrk rrk"],
+  }[e];
+  return L?pick(L):babble();
+}
+async function converse(text){
+  const learned=hearPhrase(text);
+  const name=(S.name||"").toLowerCase();
+  const t=normWord(text);
+  S.needs.social=clamp(S.needs.social+4); addBond(0.4); feel(0.06,0.12); count("talk"); nudge("chattiness",0.004);
+  if(name && t.includes(name)){ feel(0.1,0.1); }
+  // Claude-powered voice when the host offers it
+  if(sampleFn && S.settings.smart && stageOf()!=="chick" && !S.asleep && !S.offline){
+    try{
+      const reply=await smartReply(text);
+      if(reply){ applySmart(reply); return reply.say; }
+    }catch(e){ if(e&&e.code==="not_granted"){ sampleFn=null; toast("Smart replies are off. Using instinct mode."); } }
+  }
+  if(S.asleep){ return "*snores softly*"; }
+  if(learned.length){ burst("spark",8); queue("happyhop",1); return (stageOf()==="chick"?"peep… ":"")+learned[0].toUpperCase()+"! "+learned[0]+"!"; }
+  const kw=knownWords(); const heard=kw.filter(k=>t.split(/\s+/).includes(k)||t.includes(k));
+  if(heard.length && chance(0.75)){ queue("happyhop",1); return heard[0]+"! "+(chance(.5)?heard[0]+"!":pick(SQUAWKS.big)); }
+  if(/\?$/.test(text.trim())){ queue("tiltcurious",1.6); return pick(["*tilts head*","rrk?","…?",babble()]); }
+  return chance(0.5)?babble():moodLine();
+}
+async function smartReply(text){
+  const T=S.traits, st=stageOf();
+  const kw=knownWords().slice(0,40);
+  const state={name:S.name||"(unnamed)",stage:st,form:FORMS[S.form].name,emotion:emotion(),bond:Math.round(S.bond),
+    needs:Object.fromEntries(Object.entries(S.needs).map(([k,v])=>[k,Math.round(v)])),
+    traits:Object.fromEntries(Object.entries(T).map(([k,v])=>[k,+v.toFixed(2)])),
+    knownWords:kw, tricks:Object.keys(S.tricks).filter(k=>S.tricks[k]>=100), sick:S.sick,
+    recentMemory:S.log.slice(0,6).map(l=>l.x), timeOfDay:new Date().getHours()+":00"};
+  const hist=S.talk.slice(-6).map(m=>(m.me?"Human: ":"Macaw: ")+m.x).join("\n");
+  const prompt=`You are voicing a cybernetic pet macaw inside a virtual-pet app. Stay fully in character.
+Rules:
+- It is a parrot, not a person. Replies are SHORT (max ~12 words): squawks, sound effects in *asterisks*, and mostly words from its knownWords list. It may echo words the human just said (parrots mimic).
+- Stage controls language: juvenile = mostly squawks + 1-2 known words; adult = short phrases mixing known words; elder = slightly wiser, still parrot-like. Occasionally (not every time) it may emit a robotic status line in [BRACKETS CAPS].
+- Personality traits (0-1) and current emotion MUST color the reply: high temper = sassy/snippy, high affection = cuddly, low boldness = nervous, high playfulness = goofy, high chattiness = longer.
+- React to how the human treats it: kindness raises mood, rudeness lowers it.
+Bird state JSON: ${JSON.stringify(state)}
+Recent conversation:
+${hist||"(none)"}
+Human says: ${JSON.stringify(text)}
+Respond ONLY with JSON: {"say": string, "mood": number from -1 to 1 (how this message made it feel), "action": one of ["none","happyhop","tiltcurious","turnaway","dance","flap","ruffle","nod","lean"]}`;
+  const out=await sampleFn.json(prompt,{modelTier:"quick",cache:false});
+  if(!out||typeof out.say!=="string") return null;
+  return {say:out.say.slice(0,140),mood:clamp(+out.mood||0,-1,1),action:String(out.action||"none")};
+}
+function applySmart(r){
+  feel(r.mood*0.35,Math.abs(r.mood)*0.2); addBond(r.mood*1.2);
+  if(r.mood<-0.4){ S.annoy=clamp(S.annoy+0.2,0,1.5); nudge("temper",0.008); }
+  if(r.mood>0.4) nudge("affection",0.004);
+  const ok=["happyhop","tiltcurious","turnaway","dance","flap","ruffle","nod","lean"]; if(ok.includes(r.action)) queue(r.action,1.6);
+}
+
+/* ---------- audio ---------- */
+let AC=null;
+function ac(){ if(!S||!S.settings.sound) return null; try{ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==="suspended") AC.resume(); }catch(e){return null;} return AC; }
+function tone(freq,dur,type="sine",vol=0.15,slide=0,when=0){
+  const a=ac(); if(!a) return; const t=a.currentTime+when;
+  const o=a.createOscillator(), g=a.createGain(); o.type=type; o.frequency.setValueAtTime(freq,t);
+  if(slide) o.frequency.exponentialRampToValueAtTime(Math.max(40,freq+slide),t+dur);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur+0.05);
+}
+function sfx(kind){
+  const st=stageOf();
+  if(kind==="voice"){
+    if(st==="chick"||st==="egg"){ for(let i=0;i<2;i++) tone(rand(2200,2900),0.09,"sine",0.08,rand(300,700),i*0.12); return; }
+    const base=st==="elder"?600:rand(750,1000);
+    tone(base,0.22,"sawtooth",0.05,rand(300,600)); tone(base*1.5,0.18,"square",0.025,-rand(200,500),0.04); return;
+  }
+  if(kind==="chirp") return tone(rand(2000,2600),0.08,"sine",0.06,500);
+  if(kind==="click") return tone(1800,0.03,"square",0.04);
+  if(kind==="tap") return tone(320,0.06,"triangle",0.08,-80);
+  if(kind==="evolve"){ [523,659,784,1046].forEach((f,i)=>tone(f,0.25,"triangle",0.08,0,i*0.11)); return; }
+}
+const PAD_FREQ=[392,523.25,659.25,783.99];
+function playTune(){ const m=[0,2,1,3,2,0,1,3,2,1,0,2]; m.forEach((n,i)=>tone(PAD_FREQ[n]/2,0.18,"triangle",0.07,0,i*0.3)); }
+
+/* ---------- renderer ---------- */
+const cv=$("#cv"), ctx=cv.getContext("2d");
+let W=0,H=0,DPR=1;
+function resize(){ const r=cv.getBoundingClientRect(); DPR=Math.min(2.5,window.devicePixelRatio||1); W=r.width; H=r.height; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); }
+const pose={bodyY:0,jump:0,rot:0,sx:1,headX:0,headY:0,headRot:0,crest:0.2,eye:1,pupil:0.6,blush:0,fluff:0,tail:0,beak:0,wingF:0,wingB:0,shake:0,lean:0,tuck:0};
+let acts=[];      // animation queue
+let parts=[];     // particles
+const droppingsVis=[];
+let flash=0, eggWobble=0, blinkT=0, idleT=3, timeSec=0, gazeX=0, gazeY=0;
+const timers=[];
+function later(sec,fn){ timers.push({t:sec,fn}); }
+function queue(name,dur,data={}){ if(acts.length>3) acts.shift(); acts.push({name,dur,t:0,data}); }
+function spawnDropping(){ droppingsVis.push({x:rand(-0.35,0.35),s:rand(0.7,1.2),hue:rand(0,1)}); }
+function burst(kind,n){
+  const B=birdXform(); const hx=B.cx+(14*B.dir)*B.s, hy=B.cy-50*B.s;
+  for(let i=0;i<n;i++){
+    const p={kind,x:hx+rand(-20,20),y:hy+rand(-10,20),vx:rand(-60,60),vy:rand(-120,-30),life:rand(1,2),t:0,r:rand(0,6.28),c:pick(["#ff3b4e","#ffc531","#3f7bff","#5ef0ff"])};
+    if(kind==="drop"){ p.x=B.cx+rand(-70,70)*B.s; p.y=B.cy-140*B.s+rand(-20,20); p.vx=rand(-10,10); p.vy=rand(80,200); p.life=rand(.6,1.2); }
+    if(kind==="note"){ p.vx=rand(-30,30); p.vy=rand(-60,-30); }
+    if(kind==="shell"){ p.x=B.cx; p.y=B.cy; p.vx=rand(-160,160); p.vy=rand(-220,-60); }
+    parts.push(p);
+  }
+}
+function birdXform(){
+  const st=stageOf();
+  const sc={egg:.75,chick:.62,juvenile:.84,adult:1,elder:1.04}[st];
+  const s=Math.min(W/290,H/360)*sc;
+  const perchY=H*0.62;
+  return {cx:W*0.5, cy:perchY-70*s, s, dir:pose.sx>=0?1:-1, perchY};
+}
+
+function updateAnim(dt){
+  timeSec+=dt;
+  for(let i=timers.length-1;i>=0;i--){ timers[i].t-=dt; if(timers[i].t<=0){ const f=timers[i].fn; timers.splice(i,1); try{f();}catch(e){console.error(e);} } }
+  const e=emotion(), T=S.traits;
+  // base pose from emotional state
+  const tgt={bodyY:0,jump:0,rot:0,sx:1,headX:0,headY:0,headRot:0,crest:0.15,eye:1,pupil:0.6,blush:0,fluff:0.1,tail:0,beak:0,wingF:0,wingB:0,shake:0,lean:0,tuck:0};
+  const happyish=["elated","happy","content"].includes(e);
+  if(happyish){ tgt.blush=e==="elated"?1:e==="happy"?0.7:0.35; tgt.crest=e==="elated"?0.7:0.35; }
+  if(e==="elated"){ tgt.bodyY=Math.sin(timeSec*9)*3; tgt.pupil=0.35; }
+  if(e==="angry"){ tgt.crest=1; tgt.pupil=0.18+0.1*Math.sin(timeSec*12); tgt.tail=1; tgt.wingF=0.18; tgt.fluff=0.5; }
+  if(e==="grumpy"){ tgt.crest=0.6; tgt.pupil=0.3; tgt.fluff=0.3; tgt.headRot=-0.1; }
+  if(e==="anxious"){ tgt.crest=0; tgt.fluff=-0.2; tgt.headX=Math.sin(timeSec*3)*4; tgt.pupil=0.9; }
+  if(e==="sad"){ tgt.crest=0; tgt.headRot=0.25; tgt.headY=4; tgt.fluff=0.2; tgt.eye=0.75; }
+  if(e==="bored"){ tgt.headRot=0.12; tgt.eye=0.8; }
+  if(e==="drowsy"||e==="exhausted"){ tgt.eye=0.35+0.15*Math.sin(timeSec*0.7); tgt.fluff=0.5; tgt.headY=3; }
+  if(e==="hungry"){ tgt.beak=0.25+0.25*Math.max(0,Math.sin(timeSec*4)); }
+  if(e==="unwell"){ tgt.fluff=0.8; tgt.eye=0.55; tgt.crest=0; tgt.headY=4; }
+  if(e==="restless"){ tgt.bodyY=Math.sin(timeSec*5)*2; tgt.headX=Math.sin(timeSec*2.3)*5; }
+  if(e==="asleep"||e==="offline"){ tgt.eye=0; tgt.tuck=1; tgt.fluff=0.75; tgt.crest=0; tgt.bodyY=Math.sin(timeSec*1.3)*1.5; }
+  if(S.annoy>0.3 && !S.asleep){ tgt.sx=-1; } // gives you the cold shoulder
+  // gaze follows finger
+  if(!S.asleep){ tgt.headX+=gazeX*4; tgt.headRot+=gazeY*0.12; }
+  // idle breathing
+  tgt.bodyY+=Math.sin(timeSec*2.1)*1.2;
+  // action overlay
+  const a=acts[0];
+  if(a){
+    a.t+=dt; const p=Math.min(1,a.t/a.dur), sw=Math.sin(p*Math.PI);
+    switch(a.name){
+      case "eat": tgt.headY=10+Math.abs(Math.sin(a.t*9))*10; tgt.headRot=0.45; tgt.beak=Math.max(0,Math.sin(a.t*14))*0.8; tgt.eye=0.8;
+        if(Math.random()<dt*8){ const B=birdXform(); parts.push({kind:"crumb",x:B.cx+30*B.s*B.dir,y:B.cy-20*B.s,vx:rand(-40,40),vy:rand(-60,0),life:.8,t:0,c:a.data.color,r:0}); } break;
+      case "fling": tgt.headRot=-0.6*sw; tgt.headX=10*sw; tgt.crest=0.9; break;
+      case "catch": tgt.headRot=-0.5*sw; tgt.headY=-6*sw; if(p>0.5&&a.data.caught){ tgt.wingF=0.9*Math.abs(Math.sin(a.t*14)); tgt.jump=12*sw; tgt.beak=0.6; } break;
+      case "dance": tgt.bodyY=Math.abs(Math.sin(a.t*8))*-8; tgt.headX=Math.sin(a.t*4)*9; tgt.headRot=Math.sin(a.t*4)*0.25; tgt.crest=0.9; tgt.wingF=0.3*Math.max(0,Math.sin(a.t*8)); if(Math.random()<dt*3) burst("note",1); break;
+      case "forage": tgt.headY=12+Math.sin(a.t*10)*6; tgt.headRot=0.5; tgt.beak=Math.abs(Math.sin(a.t*12))*0.7; tgt.crest=0.5; break;
+      case "bath": tgt.wingF=0.7+0.2*Math.sin(a.t*12); tgt.wingB=0.6; tgt.fluff=0.6; tgt.eye=0.6; tgt.headRot=-0.3; break;
+      case "shake": tgt.shake=1-p; tgt.fluff=1-p; break;
+      case "ruffle": tgt.fluff=0.9*sw; tgt.crest=1*sw; tgt.shake=0.5*sw; break;
+      case "turnaway": tgt.sx=-1; break;
+      case "bite": tgt.headX=18*sw; tgt.headY=6*sw; tgt.beak=sw; tgt.crest=1; tgt.pupil=0.15; break;
+      case "lean": tgt.headRot=0.35*sw; tgt.headX=-6*sw; tgt.eye=1-0.9*sw; tgt.fluff=0.5*sw; tgt.crest=0.6*sw; tgt.blush=Math.max(tgt.blush,sw); break;
+      case "beaktap": tgt.headX=8*sw; tgt.beak=0.3*sw; break;
+      case "tailflick": tgt.tail=sw; tgt.sx=p<0.5?-1:1; break;
+      case "tiltcurious": tgt.headRot=-0.45*sw; tgt.pupil=0.4; tgt.crest=0.5; break;
+      case "happyhop": tgt.jump=14*Math.abs(Math.sin(p*Math.PI*2)); tgt.wingF=0.4*sw; tgt.crest=0.8; break;
+      case "yawn": tgt.beak=sw; tgt.eye=1-sw; tgt.headRot=-0.25*sw; break;
+      case "stretch": tgt.wingF=0.95*sw; tgt.wingB=0.95*sw; tgt.headRot=-0.2*sw; break;
+      case "preen": tgt.headX=-22*sw; tgt.headY=20*sw; tgt.headRot=1.1*sw; tgt.beak=0.2*Math.abs(Math.sin(a.t*10)); tgt.fluff=0.4*sw; break;
+      case "flap": tgt.wingF=Math.abs(Math.sin(a.t*12)); tgt.wingB=Math.abs(Math.sin(a.t*12+0.3)); break;
+      case "squawk": tgt.beak=0.9*sw; tgt.crest=1*sw; tgt.headRot=-0.25*sw; break;
+      case "lookaround": tgt.headRot=Math.sin(p*Math.PI*2)*0.3; tgt.headX=Math.sin(p*Math.PI*2)*6; break;
+      case "wave": tgt.wingF=0.85+Math.sin(a.t*14)*0.15*sw; break;
+      case "nod": tgt.headY=Math.sin(a.t*12)*7; break;
+      case "spin": tgt.sx=Math.cos(p*Math.PI*2); tgt.jump=4*sw; break;
+      case "flip": tgt.rot=p*Math.PI*2; tgt.jump=40*sw; tgt.wingF=0.6*sw; break;
+      case "hang": tgt.rot=Math.PI*sw; tgt.jump=-10*sw; break;
+    }
+    if(a.t>=a.dur) acts.shift();
+  } else if(!S.asleep && !S.offline && S.stage!=="egg"){
+    idleT-=dt;
+    if(idleT<=0){
+      idleT=rand(2.5,7)*(1.3-T.playfulness*0.5);
+      const N=S.needs;
+      const b=wpick([["lookaround",1],["tiltcurious",0.4+T.curiosity],["preen",0.3+(100-N.hygiene)/60],["stretch",0.3],["flap",T.playfulness*0.6+(N.energy>70?0.3:0)],["speak",0.25+T.chattiness*1.2],["none",1.2]]);
+      if(b==="speak"){ say(chance(.5)?moodLine():babble(),false,true); }
+      else if(b!=="none") queue(b,b==="preen"?2.4:b==="flap"?1.2:1.8);
+    }
+  }
+  // blink
+  blinkT-=dt; if(blinkT<0){ blinkT=rand(2,5.5); }
+  if(blinkT<0.13 && tgt.eye>0.3) tgt.eye=0.05;
+  // ease
+  const k=1-Math.pow(0.0008,dt);
+  for(const key in tgt){ if(key==="sx") pose.sx=lerp(pose.sx,tgt.sx,a&&a.name==="spin"?1:1-Math.pow(0.002,dt)); else if(key==="rot") pose.rot=(a&&(a.name==="flip"||a.name==="hang"))?tgt.rot:lerp(pose.rot,0,k); else pose[key]=lerp(pose[key],tgt[key],key==="eye"&&tgt.eye<0.1?0.8:k); }
+  // particles
+  for(let i=parts.length-1;i>=0;i--){ const p=parts[i]; p.t+=dt; if(p.t>p.life){parts.splice(i,1);continue;} p.x+=p.vx*dt; p.y+=p.vy*dt;
+    if(p.kind==="crumb"||p.kind==="shell"||p.kind==="paper"||p.kind==="drop") p.vy+=400*dt; else p.vy*=0.98; p.r+=dt*3; }
+  flash=Math.max(0,flash-dt*0.8); eggWobble=Math.max(0,eggWobble-dt*2.5);
+  gazeX*=0.97; gazeY*=0.97;
+}
+
+/* --- drawing helpers --- */
+function ell(x,y,rx,ry,rot=0){ctx.beginPath();ctx.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,Math.PI*2);}
+function glow(c,b){ctx.shadowColor=c;ctx.shadowBlur=b;}
+function noGlow(){ctx.shadowBlur=0;}
+
+function drawBackground(){
+  const h=new Date().getHours()+new Date().getMinutes()/60;
+  const day=Math.max(0,Math.min(1,(Math.sin((h-7)/24*Math.PI*2-Math.PI/2+Math.PI/2)+0.25)));
+  const dim=S.lightsOff?0.35:1;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,mix("#0d0a24","#1c4a6e",day*dim)); g.addColorStop(0.65,mix("#1a1442","#2b6f7c",day*dim)); g.addColorStop(1,mix("#120e2a","#173a40",day*dim));
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  // stars / data motes
+  ctx.fillStyle="#ffffff"; for(let i=0;i<40;i++){ const x=(i*97.3%1)*W||((i*0.6180339)%1)*W, y=((i*0.379)%1)*H*0.55; ctx.globalAlpha=(1-day)*0.6*(0.5+0.5*Math.sin(timeSec*1.5+i)); ctx.fillRect(((i*0.6180339)%1)*W,y,1.6,1.6);} ctx.globalAlpha=1;
+  // holo grid floor
+  const fy=H*0.74; ctx.strokeStyle="#5ef0ff"; ctx.lineWidth=1;
+  for(let i=0;i<9;i++){ const y=fy+Math.pow(i/8,1.8)*(H-fy); ctx.globalAlpha=0.07+i*0.012; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  for(let i=-8;i<=8;i++){ ctx.globalAlpha=0.08; ctx.beginPath(); ctx.moveTo(W/2+i*W*0.03,fy); ctx.lineTo(W/2+i*W*0.16,H); ctx.stroke(); }
+  ctx.globalAlpha=1;
+  // jungle leaves silhouettes
+  ctx.fillStyle=mix("#0c1a2e","#12424a",day*dim);
+  for(let i=0;i<6;i++){ const lx=i%2?W*(0.02+i*0.03):W*(0.98-i*0.03), ly=H*(0.1+i*0.09), s=Math.min(W,H)*0.12, dir=i%2?1:-1;
+    ctx.save(); ctx.translate(lx,ly); ctx.rotate(dir*(0.6+Math.sin(timeSec*0.6+i)*0.05)); ell(dir*s*0.5,0,s*0.6,s*0.18); ctx.fill(); ctx.restore(); }
+}
+function mix(a,b,t){ const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16); const r=Math.round(lerp(pa>>16,pb>>16,t)),g=Math.round(lerp((pa>>8)&255,(pb>>8)&255,t)),bl=Math.round(lerp(pa&255,pb&255,t)); return `rgb(${r},${g},${bl})`; }
+
+function drawPerch(B){
+  const y=B.perchY, s=B.s;
+  ctx.lineCap="round";
+  ctx.strokeStyle="#3a2a22"; ctx.lineWidth=Math.max(10,16*s); ctx.beginPath(); ctx.moveTo(W*0.08,y+6*s); ctx.quadraticCurveTo(W*0.5,y-4*s,W*0.94,y+10*s); ctx.stroke();
+  ctx.strokeStyle="#5a4234"; ctx.lineWidth=Math.max(3,4*s); ctx.beginPath(); ctx.moveTo(W*0.1,y+2*s); ctx.quadraticCurveTo(W*0.5,y-9*s,W*0.92,y+5*s); ctx.stroke();
+  // fibre-optic cable wrapped along the branch
+  glow("#5ef0ff",8); ctx.strokeStyle="#5ef0ff"; ctx.lineWidth=1.5; ctx.beginPath();
+  for(let x=W*0.08;x<W*0.94;x+=4){ const t=(x-W*0.08)/(W*0.86); const yy=y+6*s-10*s*Math.sin(t*Math.PI)*1+Math.sin(x*0.08+timeSec*2)*4*s; x===W*0.08?ctx.moveTo(x,yy):ctx.lineTo(x,yy);} ctx.stroke(); noGlow();
+  // bowl
+  ctx.fillStyle="#2a2350"; ell(W*0.18,y+26*s,26*s,9*s); ctx.fill(); ctx.strokeStyle="#5ef0ff55"; ctx.lineWidth=1; ctx.stroke();
+}
+function drawDroppings(B){
+  const fy=H*0.86;
+  for(const d of droppingsVis){ const x=W*0.5+d.x*W, s=6*d.s*B.s/0.8;
+    ctx.fillStyle=d.hue>0.5?"#c98bff":"#5ef0ff"; glow(ctx.fillStyle,6);
+    ctx.fillRect(x-s,fy-s*0.5,s,s); ctx.fillRect(x,fy-s,s*0.8,s*0.8); ctx.fillRect(x+s*0.4,fy,s*0.6,s*0.6); noGlow(); }
+}
+function drawEgg(B){
+  const s=B.s*1.2, x=B.cx, y=B.perchY-48*s;
+  const wob=Math.sin(timeSec*30)*eggWobble*0.12+Math.sin(timeSec*1.4)*0.02*(S.warmth/100);
+  ctx.save(); ctx.translate(x,y+40*s); ctx.rotate(wob); ctx.translate(0,-40*s);
+  // nest
+  ctx.fillStyle="#3a2a22"; ell(0,40*s,58*s,14*s); ctx.fill();
+  ctx.strokeStyle="#6b4e3a"; ctx.lineWidth=2; for(let i=0;i<10;i++){ ctx.beginPath(); ctx.ellipse(0,38*s,(52-i)*s,(10+i%3)*s,i*0.3,0.2,2.6); ctx.stroke(); }
+  const g=ctx.createRadialGradient(-12*s,-18*s,4*s,0,0,52*s); g.addColorStop(0,"#f4f1ff"); g.addColorStop(1,"#a9a6d8");
+  ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(0,-50*s); ctx.bezierCurveTo(32*s,-50*s,40*s,10*s,38*s,20*s); ctx.bezierCurveTo(34*s,42*s,-34*s,42*s,-38*s,20*s); ctx.bezierCurveTo(-40*s,10*s,-32*s,-50*s,0,-50*s); ctx.fill();
+  // circuit pattern glows with warmth
+  const w=S.warmth/100; glow("#5ef0ff",12*w); ctx.strokeStyle=`rgba(94,240,255,${0.25+w*0.75})`; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(-20*s,-10*s); ctx.lineTo(-6*s,-10*s); ctx.lineTo(0,-22*s); ctx.lineTo(14*s,-22*s); ctx.moveTo(0,-22*s); ctx.lineTo(0,8*s); ctx.lineTo(18*s,8*s); ctx.moveTo(-26*s,14*s); ctx.lineTo(-8*s,14*s); ctx.stroke();
+  ctx.fillStyle=ctx.strokeStyle; for(const [a,b] of [[14,-22],[18,8],[-26,14],[-20,-10]]){ ell(a*s,b*s,3*s,3*s); ctx.fill(); }
+  noGlow();
+  // cracks
+  if(w>0.35){ ctx.strokeStyle="#3a335f"; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(-30*s,-6*s); ctx.lineTo(-18*s,-14*s); ctx.lineTo(-10*s,-4*s); if(w>0.6){ctx.lineTo(2*s,-16*s); ctx.lineTo(12*s,-6*s);} if(w>0.85){ctx.lineTo(24*s,-14*s); ctx.lineTo(32*s,-4*s);} ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawBird(B){
+  const st=stageOf(); const F=FORMS[st==="chick"?"chick":S.form]||FORMS.scarlet;
+  const P=pose, s=B.s, juvenile=st==="juvenile", chick=st==="chick", elder=st==="elder";
+  const glitchy=S.form==="glitch"&&!chick;
+  ctx.save();
+  ctx.translate(B.cx+(P.shake?Math.sin(timeSec*60)*4*P.shake*s:0), B.cy+(P.bodyY-P.jump)*s);
+  if(P.rot){ ctx.translate(0,10*s); ctx.rotate(P.rot); ctx.translate(0,-10*s); }
+  ctx.scale(s*P.sx, s);
+  if(S.lightsOff||S.offline) ctx.filter=S.offline?"grayscale(1) brightness(.6)":"brightness(.62) saturate(.7)";
+  const fl=1+P.fluff*0.08;
+  const tailLen=chick?40:juvenile?95:elder?150:135;
+
+  // --- tail (behind) ---
+  ctx.save(); ctx.translate(-6,40); ctx.rotate(0.28-P.tail*0.15);
+  const fan=P.tail*0.25;
+  for(let i=-1;i<=1;i++){
+    ctx.save(); ctx.rotate(i*(0.07+fan));
+    const grd=ctx.createLinearGradient(0,0,0,tailLen); grd.addColorStop(0,F.tA); grd.addColorStop(0.55,F.tA); grd.addColorStop(1,F.tB);
+    ctx.fillStyle=grd; ctx.beginPath(); ctx.moveTo(-8,0); ctx.quadraticCurveTo(-7,tailLen*0.6,-1,tailLen+(i===0?10:0)); ctx.quadraticCurveTo(7,tailLen*0.6,8,0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="#00000030"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(0,4); ctx.lineTo(-1,tailLen); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // --- back wing (when raised) ---
+  if(P.wingB>0.05){ ctx.save(); ctx.translate(-6,-22); ctx.rotate(-P.wingB*1.6+0.15); drawWing(F,0.85,chick,true); ctx.restore(); }
+
+  // --- feet ---
+  ctx.fillStyle="#6b6a7a"; ctx.strokeStyle="#4a4958"; ctx.lineWidth=5; ctx.lineCap="round";
+  if(P.rot<1){ ctx.beginPath(); ctx.moveTo(-6,54); ctx.lineTo(-8,68); ctx.moveTo(8,54); ctx.lineTo(10,68); ctx.stroke();
+    ctx.lineWidth=4; ctx.beginPath(); ctx.moveTo(-16,70); ctx.lineTo(0,70); ctx.moveTo(2,70); ctx.lineTo(18,70); ctx.stroke(); }
+
+  // --- body ---
+  ctx.fillStyle=F.body; ell(0,12,36*fl,(chick?44:54)*fl,-0.18); ctx.fill();
+  ctx.fillStyle=F.belly; ell(10,20,20*fl,(chick?32:40)*fl,-0.25); ctx.fill();
+  if(chick){ // downy fluff
+    ctx.fillStyle="#b9bfd6"; for(let i=0;i<9;i++){ const a=i/9*Math.PI*2; ell(Math.cos(a)*30,12+Math.sin(a)*40,7,5,a); ctx.fill(); } }
+
+  // --- front wing ---
+  ctx.save(); ctx.translate(-4,-24); ctx.rotate(-P.wingF*1.9); drawWing(F,1,chick,false); ctx.restore();
+
+  // --- head ---
+  ctx.save();
+  const hx=14+P.headX-P.tuck*10, hy=-50+P.headY+P.tuck*16;
+  ctx.translate(hx,hy); ctx.rotate(P.headRot+P.tuck*0.9);
+  const hr=chick?30:26;
+  // crest / nape feathers
+  ctx.fillStyle=F.body;
+  for(let i=0;i<4;i++){ ctx.save(); ctx.translate(-8-i*5,-hr+6+i*3); ctx.rotate(-0.9-i*0.25+(1-P.crest)*0.9); ell(0,-7-P.crest*6,4,10+P.crest*6); ctx.fill();
+    if(elder){ ctx.fillStyle="#e8e6f5"; ell(0,-16-P.crest*10,2.5,3); ctx.fill(); ctx.fillStyle=F.body; } ctx.restore(); }
+  ctx.fillStyle=F.body; ell(0,0,hr*fl,hr*0.95*fl); ctx.fill();
+  // facial patch (bare skin with feather lines, like a real macaw)
+  ctx.fillStyle=F.face; ell(11,3,16,14,0.15); ctx.fill();
+  if(!chick){ ctx.strokeStyle=F.line; ctx.lineWidth=1.2; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(2,i*4-4); ctx.quadraticCurveTo(9,i*4-6,16,i*4-3); ctx.stroke(); } }
+  // blush: macaws flush their facial patch when excited or content
+  if(P.blush>0.02){ ctx.fillStyle=`rgba(255,80,110,${P.blush*0.55})`; ell(11,5,15,12,0.15); ctx.fill(); }
+  // eye: juveniles have dark irises; adults pale; pupil pinning shows arousal
+  const ex=11, ey=-3, er=chick?6:5;
+  if(P.eye>0.12){
+    ctx.fillStyle=(chick||juvenile)?"#1a1426":F.eye; ell(ex,ey,er,er*P.eye); ctx.fill();
+    ctx.fillStyle="#08060f"; const pr=(chick||juvenile)?er*0.75:er*(0.25+P.pupil*0.5); ell(ex+gazeX*1.2,ey,pr,pr*P.eye); ctx.fill();
+    ctx.fillStyle="#ffffffd0"; ell(ex+1.6,ey-1.6,1.3,1.3*P.eye); ctx.fill();
+  } else { ctx.strokeStyle="#3a3350"; ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(ex,ey-1,er*0.8,0.2,Math.PI-0.2); ctx.stroke(); }
+  // cyber implant beside the eye: LED colored by mood
+  if(!chick){ const ec=EMO[emotion()]?.c||"#5ef0ff"; glow(ec,10); ctx.fillStyle=ec; ell(-3,-8,2.2,2.2); ctx.fill(); noGlow();
+    ctx.strokeStyle=F.circ+"aa"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-3,-8); ctx.lineTo(-10,-8); ctx.lineTo(-14,-2); ctx.stroke(); }
+  // form accessories
+  if(S.form==="sentinel"&&!chick&&!juvenile){ ctx.fillStyle="#1c2430e0"; ctx.beginPath(); ctx.moveTo(-2,-10); ctx.lineTo(22,-9); ctx.lineTo(22,1); ctx.lineTo(0,2); ctx.closePath(); ctx.fill(); glow("#ffd166",8); ctx.fillStyle="#ffd16699"; ctx.fillRect(4,-6,16,3); noGlow(); }
+  if(S.form==="oracle"&&!chick&&!juvenile){ glow("#ffe27a",14); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=2.2; ell(-4,-hr-12+Math.sin(timeSec*2)*2,16,4.5); ctx.stroke(); noGlow(); }
+  // beak: hooked upper mandible, dark lower mandible that opens
+  ctx.save(); ctx.translate(22,4); ctx.rotate(P.beak*0.45);
+  ctx.fillStyle=F.beakL; ctx.beginPath(); ctx.moveTo(-2,4); ctx.quadraticCurveTo(10,8,12,16); ctx.quadraticCurveTo(2,18,-4,12); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.translate(22,4); ctx.rotate(-P.beak*0.12);
+  ctx.fillStyle=F.beakU; ctx.beginPath(); ctx.moveTo(-6,-12); ctx.bezierCurveTo(14,-16,26,-2,22,16); ctx.quadraticCurveTo(20,22,15,21); ctx.quadraticCurveTo(16,10,8,6); ctx.quadraticCurveTo(0,6,-4,6); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="#00000025"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-2,-8); ctx.bezierCurveTo(10,-10,18,-2,18,10); ctx.stroke();
+  ctx.restore();
+  ctx.restore(); // head
+  ctx.filter="none";
+  ctx.restore();
+
+  if(glitchy && Math.random()<0.08){ // chromatic tearing
+    const y=B.cy+rand(-80,60)*s, h=rand(4,14)*s;
+    try{ const img=ctx.getImageData(0,y*DPR,W*DPR,h*DPR); ctx.putImageData(img,rand(-12,12)*DPR,y*DPR); }catch(e){}
+  }
+}
+function drawWing(F,scale,chick,back){
+  ctx.save(); ctx.scale(scale,scale);
+  const len=chick?52:84;
+  ctx.globalAlpha=back?0.85:1;
+  // flight feathers (primaries)
+  ctx.fillStyle=F.w3; ctx.beginPath(); ctx.moveTo(-6,10); ctx.quadraticCurveTo(-24,len*0.7,-14,len+8); ctx.quadraticCurveTo(0,len*0.6,10,18); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle="#00000030"; ctx.lineWidth=1; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(-2+i*3,22+i*4); ctx.lineTo(-16+i*4,len-6+i*2); ctx.stroke(); }
+  // coverts band (yellow on scarlet)
+  ctx.fillStyle=F.w2; ctx.beginPath(); ctx.moveTo(-8,0); ctx.quadraticCurveTo(-20,len*0.45,-12,len*0.62); ctx.quadraticCurveTo(4,len*0.4,12,10); ctx.closePath(); ctx.fill();
+  // shoulder
+  ctx.fillStyle=F.w1; ell(2,6,14,len*0.22,0.2); ctx.fill();
+  if(!chick){ glow(F.circ,8); ctx.strokeStyle=F.circ; ctx.lineWidth=1.3; ctx.globalAlpha*=0.75+0.25*Math.sin(timeSec*3);
+    ctx.beginPath(); ctx.moveTo(4,4); ctx.lineTo(-4,18); ctx.lineTo(-4,34); ctx.lineTo(-10,46); ctx.moveTo(-4,26); ctx.lineTo(2,34); ctx.stroke();
+    ctx.fillStyle=F.circ; ell(-10,46,2,2); ctx.fill(); ell(2,34,2,2); ctx.fill(); noGlow(); }
+  ctx.restore();
+}
+function drawParticles(){
+  for(const p of parts){ const a=1-p.t/p.life; ctx.globalAlpha=Math.max(0,a);
+    if(p.kind==="heart"){ ctx.fillStyle="#ff3b4e"; glow("#ff3b4e",10); heart(p.x,p.y,8+4*(1-a)); noGlow(); }
+    else if(p.kind==="spark"){ ctx.fillStyle=p.c; glow(p.c,10); ctx.fillRect(p.x,p.y,4,4); noGlow(); }
+    else if(p.kind==="note"){ ctx.fillStyle="#ffc531"; ctx.font="600 20px "+getComputedStyle(document.body).fontFamily; ctx.fillText(pick(["♪","♫"]),p.x,p.y); }
+    else if(p.kind==="drop"){ ctx.fillStyle="#8fd3ff"; ell(p.x,p.y,2.2,4); ctx.fill(); }
+    else if(p.kind==="crumb"){ ctx.fillStyle=p.c; ctx.fillRect(p.x,p.y,3,3); }
+    else if(p.kind==="shell"){ ctx.fillStyle="#d8d5f0"; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillRect(-5,-3,10,6); ctx.restore(); }
+    else if(p.kind==="paper"){ ctx.fillStyle=p.c; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillRect(-4,-2,8,4); ctx.restore(); }
+    else if(p.kind==="z"){ ctx.fillStyle="#cfcaff"; ctx.font=`700 ${14+p.t*8}px ${getComputedStyle(document.body).fontFamily}`; ctx.fillText("z",p.x,p.y); }
+  } ctx.globalAlpha=1;
+}
+function heart(x,y,s){ ctx.beginPath(); ctx.moveTo(x,y+s*0.3); ctx.bezierCurveTo(x,y,x-s*0.5,y-s*0.1,x-s*0.5,y+s*0.3); ctx.bezierCurveTo(x-s*0.5,y+s*0.6,x,y+s*0.8,x,y+s); ctx.bezierCurveTo(x,y+s*0.8,x+s*0.5,y+s*0.6,x+s*0.5,y+s*0.3); ctx.bezierCurveTo(x+s*0.5,y-s*0.1,x,y,x,y+s*0.3); ctx.fill(); }
+
+let zT=0;
+function render(dt){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  drawBackground();
+  const B=birdXform();
+  drawPerch(B); drawDroppings(B);
+  if(S.stage==="egg") drawEgg(B); else drawBird(B);
+  if(S.asleep && S.stage!=="egg"){ zT-=dt; if(zT<0){ zT=1.4; parts.push({kind:"z",x:B.cx+30*B.s,y:B.cy-70*B.s,vx:rand(8,20),vy:-22,life:2.5,t:0,r:0}); } }
+  drawParticles();
+  if(S.lightsOff){ ctx.fillStyle="#05031270"; ctx.fillRect(0,0,W,H); }
+  if(flash>0){ ctx.fillStyle=`rgba(200,250,255,${flash*0.8})`; ctx.fillRect(0,0,W,H); }
+}
+
+/* ---------- input ---------- */
+let ptr=null;
+function localPoint(x,y){ const B=birdXform(); return {x:(x-B.cx)/B.s*(pose.sx<0?-1:1), y:(y-(B.cy+(pose.bodyY-pose.jump)*B.s))/B.s}; }
+function zoneAt(x,y){
+  if(S.stage==="egg"){ const B=birdXform(); const dx=x-B.cx, dy=y-(B.perchY-48*B.s*1.2); return Math.hypot(dx,dy)<70*B.s*1.2?"egg":null; }
+  const p=localPoint(x,y);
+  const hx=14+pose.headX, hy=-50+pose.headY;
+  if(p.x>hx+16&&p.x<hx+50&&p.y>hy-16&&p.y<hy+28) return "beak";
+  if(Math.hypot(p.x-hx,p.y-hy)<34) return "head";
+  if(p.y>45&&p.y<200&&p.x<20&&p.x>-60) return "tail";
+  if(Math.abs(p.x)<46&&p.y>-34&&p.y<70) return "body";
+  return null;
+}
+cv.addEventListener("pointerdown",e=>{ ac(); const r=cv.getBoundingClientRect(); const x=e.clientX-r.left,y=e.clientY-r.top; ptr={x,y,moved:0,zone:zoneAt(x,y),t:performance.now()}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointermove",e=>{ const r=cv.getBoundingClientRect(); const x=e.clientX-r.left,y=e.clientY-r.top; const B=birdXform();
+  gazeX=clamp((x-B.cx)/(W*0.5),-1,1)*(pose.sx<0?-1:1); gazeY=clamp((y-B.cy)/(H*0.5),-1,1);
+  if(!ptr) return; const d=Math.hypot(x-ptr.x,y-ptr.y); ptr.moved+=d; ptr.x=x; ptr.y=y;
+  if(ptr.moved>18){ const z=zoneAt(x,y); if(z) touchBird(z==="egg"?"egg":z,true); }
+});
+cv.addEventListener("pointerup",()=>{ if(ptr&&ptr.moved<18&&ptr.zone) touchBird(ptr.zone,false); else if(ptr&&!ptr.zone){ const x=ptr.x,y=ptr.y; const H2=H*0.86; if(y>H2-30&&droppingsVis.length){ clean("tidy"); } } ptr=null; });
+cv.addEventListener("pointercancel",()=>{ptr=null;});
+
+/* ---------- UI ---------- */
+const ICONS={
+  feed:'<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M8 9c0-2 1-3 2-4M12 9c0-2 1-3 2-4M16 9c0-1.5.5-2.5 1.5-3"/>',
+  play:'<circle cx="12" cy="12" r="8"/><path d="M4.5 9.5c4 1.5 11 1.5 15 0M4.5 14.5c4-1.5 11-1.5 15 0"/>',
+  care:'<path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/>',
+  lights:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  talk:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
+  train:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  mind:'<path d="M9 4a4 4 0 0 0-4 4 3.5 3.5 0 0 0-1 6.5A3.5 3.5 0 0 0 9 19v-15zM15 4a4 4 0 0 1 4 4 3.5 3.5 0 0 1 1 6.5A3.5 3.5 0 0 1 15 19v-15z"/><path d="M9 4h6"/>',
+  more:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+};
+const DOCK=[
+  {k:"feed",label:"Feed",ic:"var(--gold)",fn:()=>openFeed()},
+  {k:"play",label:"Play",ic:"var(--ok)",fn:()=>openPlay()},
+  {k:"care",label:"Care",ic:"#8fd3ff",fn:()=>openCare()},
+  {k:"lights",label:"Lights",ic:"#c9a7ff",fn:()=>toggleLights()},
+  {k:"talk",label:"Talk",ic:"var(--cyan)",fn:()=>openTalk()},
+  {k:"train",label:"Train",ic:"var(--gold)",fn:()=>openTrain()},
+  {k:"mind",label:"Mind",ic:"var(--scarlet)",fn:()=>openMind()},
+  {k:"more",label:"Setup",ic:"var(--ink-dim)",fn:()=>openSettings()},
+];
+function buildChrome(){
+  $("#vitals").innerHTML=NEEDS.map(n=>`<div class="vital" id="v-${n.k}" style="--c:${n.c}"><div class="meter"><b></b></div><span>${n.label}</span></div>`).join("");
+  $("#dock").innerHTML=DOCK.map(d=>`<button class="act" id="a-${d.k}" style="--ic:${d.ic}" aria-label="${d.label}"><svg viewBox="0 0 24 24">${ICONS[d.k]}</svg><span>${d.label}</span></button>`).join("");
+  for(const d of DOCK) $("#a-"+d.k).addEventListener("click",()=>{ ac(); d.fn(); });
+  $("#sheetClose").addEventListener("click",closeSheet); $("#scrim").addEventListener("click",closeSheet);
+}
+function refreshDock(){
+  const b=$("#a-lights"); if(!b) return;
+  b.querySelector("svg").innerHTML=S.lightsOff?ICONS.sun:ICONS.lights; b.querySelector("span").textContent=S.lightsOff?"Wake":"Lights";
+}
+function refreshHUD(){
+  const e=emotion(), em=EMO[e];
+  $("#petName").textContent=S.name||(S.stage==="egg"?"Mystery egg":"Unnamed macaw");
+  $("#petMeta").textContent=S.stage==="egg"?`warmth ${Math.round(S.warmth)}%`:`${stageLabel()}${stageOf()!=="chick"&&stageOf()!=="juvenile"?" · "+FORMS[S.form].name:""} · ${fmtAge(S.ageMin)}`;
+  const mc=$("#moodChip"); mc.style.setProperty("--c",em.c); mc.querySelector("span").textContent=em.label;
+  $("#bondChip span").textContent=Math.round(S.bond);
+  for(const n of NEEDS){ const el=$("#v-"+n.k); const v=S.needs[n.k]; el.querySelector("b").style.width=v+"%"; el.classList.toggle("low",v<25&&S.stage!=="egg"); }
+  $("#hint").textContent=S.stage==="egg"?"Tap or rub the egg to warm it":"";
+}
+function refreshAll(){ refreshHUD(); refreshDock(); }
+
+let bubbleT=null, lastSay=0;
+function say(text,sys=false,quiet=false){
+  const b=$("#bubble"); b.textContent=text; b.className=sys?"sys show":"show"; lastSay=performance.now();
+  clearTimeout(bubbleT); bubbleT=setTimeout(()=>b.classList.remove("show"),Math.min(6000,1800+text.length*70));
+  if(!sys) { queue("squawk",0.5); sfx("voice"); } else sfx("click");
+}
+let toastT=null;
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),3200); }
+
+let sheetRender=null;
+function openSheet(title,renderFn){ sheetRender=renderFn; $("#sheetTitle").textContent=title; renderFn($("#sheetBody")); $("#sheet").classList.add("on"); $("#scrim").classList.add("on"); }
+function refreshSheet(){ if(sheetRender && $("#sheet").classList.contains("on")) sheetRender($("#sheetBody")); }
+function closeSheet(){ $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); sheetRender=null; }
+function optBtn(id,title,sub,extra=""){ return `<button class="opt" id="${id}"><b>${esc(title)}</b><small>${esc(sub)}</small>${extra}</button>`; }
+function bind(map){ for(const id in map){ const el=document.getElementById(id); if(el) el.addEventListener("click",map[id]); } }
+
+function tasteStars(fk){ const s=S.foodSeen[fk]; if(!s||s.n<2) return `<span class="stars">taste: ???</span>`; const v=clamp((s.sum/s.n+0.4)/1.4,0,1); const n=Math.round(v*5); return `<span class="stars">${"★".repeat(n)}${"☆".repeat(5-n)}</span>`; }
+function openFeed(){
+  openSheet("Feed",el=>{
+    el.innerHTML=`<p class="prose">Every macaw has its own tastes. Feed something twice to learn how much it likes it. Repeating the same food gets boring.</p><div class="opts">${Object.entries(FOODS).map(([k,f])=>optBtn("f-"+k,f.name,f.desc,tasteStars(k))).join("")}</div>`;
+    bind(Object.fromEntries(Object.keys(FOODS).map(k=>["f-"+k,()=>{closeSheet();feed(k);}])));
+  });
+}
+function openPlay(){
+  openSheet("Play",el=>{
+    el.innerHTML=`<div class="opts">
+      ${optBtn("p-echo","Echo","Repeat the light-song it sings. Best: "+S.best.echo)}
+      ${optBtn("p-ball","Toss a ball","Fast fun. Costs energy.")}
+      ${optBtn("p-dance","Play music","Macaws bob to a beat.")}
+      ${optBtn("p-forage","Foraging box","Hide a treat to shred out.")}
+      ${optBtn("p-mirror","Mirror","Friend or rival? Depends on nerve.")}
+    </div>`;
+    bind({"p-echo":()=>play("echo"),"p-ball":()=>{closeSheet();play("ball");},"p-dance":()=>{closeSheet();play("dance");},"p-forage":()=>{closeSheet();play("forage");},"p-mirror":()=>{closeSheet();play("mirror");}});
+  });
+}
+function openCare(){
+  openSheet("Care",el=>{
+    el.innerHTML=`<div class="opts">
+      ${optBtn("c-mist","Mist bath","Most macaws love rain. Some don't.")}
+      ${optBtn("c-tidy","Clean habitat",S.droppings?S.droppings+" glitch dropping(s) on the floor":"Nothing to clean.")}
+      ${optBtn("c-med","Debug patch",S.sick?"It's sick. This will fix it.":"Medicine. Tastes terrible.")}
+    </div>
+    <p class="prose">Petting: stroke its head for scratches, which most love. Tap the beak to play. Back and tail touches are riskier, and too many pokes get you nipped.</p>`;
+    bind({"c-mist":()=>{closeSheet();clean("mist");},"c-tidy":()=>{closeSheet();clean("tidy");},"c-med":()=>{closeSheet();clean("medicine");}});
+  });
+}
+function openTrain(){
+  openSheet("Train",el=>{
+    el.innerHTML=`<p class="prose">Success depends on discipline, mood, bond and how annoyed it is. Learned tricks can be requested any time, if it feels like it.</p><div class="opts">${Object.entries(TRICKS).map(([k,t])=>{ const p=Math.round(S.tricks[k]||0); return p>=100?optBtn("t-"+k,"Ask: "+t.name,"Learned.",`<span class="stars">★ mastered</span>`):optBtn("t-"+k,"Practice "+t.name,t.desc,`<div class="meter" style="--c:var(--gold)"><b style="width:${p}%"></b></div>`); }).join("")}</div>`;
+    bind(Object.fromEntries(Object.keys(TRICKS).map(k=>["t-"+k,()=>((S.tricks[k]||0)>=100?perform(k):train(k))])));
+  });
+}
+function openTalk(){
+  openSheet("Talk",el=>{
+    const smartAvail=!!sampleFn;
+    el.innerHTML=`<div class="talklog" id="tl">${S.talk.slice(-12).map(m=>`<p class="${m.me?"me":"it"}">${esc(m.x)}</p>`).join("")||'<p class="it">Say something. Repeat a word a few times and it will learn to say it.</p>'}</div>
+      <form id="talkForm" class="row" style="flex-wrap:nowrap"><input type="text" id="talkIn" placeholder="Say something to ${esc(S.name||"it")}…" autocomplete="off" maxlength="120"><button class="btn" type="submit">Say</button></form>
+      ${smartAvail?`<p class="prose" style="margin-top:10px"><label><input type="checkbox" id="smartT" ${S.settings.smart?"checked":""}> Smart voice: replies written by Claude, in character, using its known words. Uses your Claude usage.</label></p>`:""}`;
+    const tl=$("#tl"); tl.scrollTop=tl.scrollHeight;
+    $("#smartT")?.addEventListener("change",e=>{S.settings.smart=e.target.checked; dirty=true;});
+    $("#talkForm").addEventListener("submit",async e=>{
+      e.preventDefault(); const inp=$("#talkIn"); const text=inp.value.trim(); if(!text) return; inp.value="";
+      if(S.stage==="egg"){ toast("It hears you through the shell."); return; }
+      S.talk.push({me:1,x:text}); refreshSheet(); $("#talkIn")?.focus();
+      const r=await converse(text); S.talk.push({me:0,x:r}); if(S.talk.length>60) S.talk.splice(0,S.talk.length-60);
+      say(r); refreshSheet(); $("#talkIn")?.focus(); dirty=true;
+    });
+  });
+}
+function openMind(){
+  openSheet("Mind",el=>{
+    const st=stageOf(), e=emotion();
+    const kw=Object.entries(S.words).sort((a,b)=>b[1].n-a[1].n);
+    const learned=kw.filter(([,w])=>w.learned), learning=kw.filter(([,w])=>!w.learned&&w.n>=2).slice(0,12);
+    const fav=Object.entries(S.foodSeen).filter(([,s])=>s.n>=2).sort((a,b)=>b[1].sum/b[1].n-a[1].sum/a[1].n);
+    const tricks=Object.entries(S.tricks).filter(([,p])=>p>=100).map(([k])=>TRICKS[k].name);
+    const usual=S.visits.hours.indexOf(Math.max(...S.visits.hours));
+    el.innerHTML=`
+      <div class="sec">Right now</div>
+      <dl class="kv">
+        <dt>Feeling</dt><dd>${EMO[e].label} (valence ${S.valence.toFixed(2)}, arousal ${S.arousal.toFixed(2)})</dd>
+        <dt>Stage</dt><dd>${stageLabel()}${st!=="egg"?" · "+fmtAge(S.ageMin):""}</dd>
+        <dt>Form</dt><dd>${st==="adult"||st==="elder"?FORMS[S.form].name+". "+FORM_INFO[S.form]:"Not yet decided. Becomes an adult at 3 days."}</dd>
+        <dt>Bond</dt><dd>${Math.round(S.bond)}/100</dd>
+        <dt>Irritation</dt><dd>${S.annoy<0.15?"none":S.annoy<0.5?"mild":"high"}</dd>
+        <dt>Health</dt><dd>${S.offline?"SAFE MODE":S.sick?"sick (needs a patch)":"ok"}</dd>
+        <dt>Routine</dt><dd>${S.visits.streak} day visit streak${S.visits.days.length>2?", usually expects you around "+usual+":00":""}</dd>
+      </dl>
+      <div class="sec">Personality <span style="text-transform:none;letter-spacing:0">(arrows show drift since hatching)</span></div>
+      ${TRAITS.map(t=>{ const v=S.traits[t.k], d=v-S.traits0[t.k]; const arr=Math.abs(d)<0.03?"·":d>0?"▲":"▼"; return `<div class="trait"><span title="${t.lo} ↔ ${t.hi}">${t.label}</span><div class="meter" style="--c:var(--cobalt)"><b style="width:${Math.round(v*100)}%"></b></div><em>${arr}${Math.round(v*100)}</em></div>`; }).join("")}
+      <p class="prose">${esc(describePersonality())}</p>
+      <div class="sec">Vocabulary · ${learned.length} words</div>
+      <div class="words">${learned.map(([k])=>`<span class="word">${esc(k)}</span>`).join("")}${learning.map(([k,w])=>`<span class="word learning" title="heard ${w.n}×">${esc(k)}</span>`).join("")||(learned.length?"":'<span class="prose">No words yet. Use Talk and repeat things.</span>')}</div>
+      <div class="sec">Tricks</div><p class="prose">${tricks.length?esc(tricks.join(", ")):"None mastered yet."}</p>
+      <div class="sec">Known tastes</div><p class="prose">${fav.length?fav.map(([k,s])=>esc(FOODS[k].name)+(s.sum/s.n>0.5?" (loves)":s.sum/s.n>0?" (likes)":" (dislikes)")).join(" · "):"Still discovering."}</p>
+      <div class="sec">Memory</div>
+      <ul class="log">${S.log.slice(0,60).map(l=>`<li><time>${fmtDay(l.t)}</time><span>${esc(l.x)}</span></li>`).join("")}</ul>`;
+  });
+}
+function describePersonality(){
+  const T=S.traits, bits=[];
+  const top=TRAITS.map(t=>({t,v:T[t.k]})).sort((a,b)=>Math.abs(b.v-0.5)-Math.abs(a.v-0.5)).slice(0,3);
+  for(const {t,v} of top) bits.push((v>0.5?t.hi:t.lo).toLowerCase());
+  let s=`${S.name||"It"} comes across as ${bits[0]}, ${bits[1]} and ${bits[2]}.`;
+  if(T.temper>0.65) s+=" Push its buttons and it will bite.";
+  if(T.affection>0.65&&S.bond>50) s+=" It clearly adores you.";
+  if(T.boldness<0.3) s+=" New things scare it a little.";
+  if(S.neglectH>10) s+=" It remembers being left hungry and lonely.";
+  return s;
+}
+function openSettings(){
+  openSheet("Setup",el=>{
+    el.innerHTML=`
+      <div class="sec">Name</div>
+      <form id="nmF" class="row" style="flex-wrap:nowrap"><input type="text" id="nmIn" value="${esc(S.name)}" maxlength="18" placeholder="Name"><button class="btn" type="submit">Save</button></form>
+      <div class="sec">Sound</div>
+      <div class="seg" id="sndSeg"><button data-v="1" class="${S.settings.sound?"on":""}">On</button><button data-v="0" class="${!S.settings.sound?"on":""}">Off</button></div>
+      <div class="sec">Time speed</div>
+      <p class="prose">For watching it grow quickly. Real life runs at 1×. Needs drain faster too.</p>
+      <div class="seg" id="warpSeg">${[1,10,60,360].map(v=>`<button data-v="${v}" class="${S.settings.warp===v?"on":""}">${v}×</button>`).join("")}</div>
+      <div class="sec">Backup</div>
+      <p class="prose">Copy this text somewhere safe to move your macaw to another device, or paste a backup to restore it.</p>
+      <textarea id="bk" spellcheck="false">${esc(JSON.stringify(S))}</textarea>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="bkCopy">Copy</button><button class="btn ghost" id="bkLoad">Restore pasted backup</button></div>
+      <div class="sec">Start over</div>
+      <div class="row"><button class="btn danger" id="rst">Release this macaw…</button><span id="rstC"></span></div>
+      <p class="prose" style="margin-top:14px">Saves: ${persistLabel()}.</p>`;
+    $("#nmF").addEventListener("submit",e=>{e.preventDefault(); const v=$("#nmIn").value.trim().slice(0,18); if(v){ const old=S.name; S.name=v; if(!old) logEvent(`Named ${v}.`,"milestone"); else logEvent(`Renamed from ${old} to ${v}.`); refreshHUD(); toast("Saved."); dirty=true; }});
+    $("#sndSeg").addEventListener("click",e=>{const v=e.target.dataset.v; if(v==null) return; S.settings.sound=v==="1"; dirty=true; refreshSheet();});
+    $("#warpSeg").addEventListener("click",e=>{const v=e.target.dataset.v; if(v==null) return; S.settings.warp=+v; dirty=true; refreshSheet(); toast(`Time runs at ${v}×.`);});
+    $("#bkCopy").addEventListener("click",()=>{ const t=$("#bk"); navigator.clipboard?.writeText(t.value).then(()=>toast("Copied."),()=>{t.select();toast("Select all and copy.");}) ?? (t.select(),toast("Select all and copy.")); });
+    $("#bkLoad").addEventListener("click",()=>{ try{ const o=JSON.parse($("#bk").value); if(!o||!o.needs||!o.traits) throw 0; S=migrate(o); acts=[];parts=[]; droppingsVis.length=0; for(let i=0;i<S.droppings;i++) spawnDropping(); dirty=true; saveLocal(); pushRemote(true); refreshAll(); closeSheet(); toast("Backup restored."); }catch(e){ toast("That isn't a valid backup. Paste the full text."); } });
+    let armed=false; $("#rst").addEventListener("click",()=>{ if(!armed){ armed=true; $("#rstC").innerHTML='<button class="btn danger" id="rst2">Yes, release it for good</button>'; $("#rst2").addEventListener("click",()=>{ S=newState(); acts=[];parts=[];droppingsVis.length=0; dirty=true; saveLocal(); pushRemote(true); refreshAll(); closeSheet(); toast("A new egg appeared."); }); } });
+  });
+}
+function openNameSheet(){
+  openSheet("It hatched",el=>{
+    el.innerHTML=`<p class="prose">A wet, grey, very loud chick is staring at you. It has already decided you're its flock. What will you call it?</p>
+      <form id="hnF" class="row" style="flex-wrap:nowrap"><input type="text" id="hnIn" maxlength="18" placeholder="Name" autocomplete="off"><button class="btn" type="submit">Name it</button></form>
+      <p class="prose" style="margin-top:12px">Its personality is already there, hidden. You'll discover it, and shape it, through how you treat it.</p>`;
+    $("#hnF").addEventListener("submit",e=>{e.preventDefault(); const v=$("#hnIn").value.trim().slice(0,18); if(!v) return; S.name=v; logEvent(`Named ${v}.`,"milestone"); hearPhrase(v); refreshHUD(); closeSheet(); later(.6,()=>say("peep! peep!")); dirty=true; });
+  });
+}
+
+/* ---------- echo minigame ---------- */
+let echo=null;
+const PAD_COLORS=["#ff3b4e","#ffc531","#3f7bff","#4fe39a"];
+function startEcho(){
+  if(S.needs.energy<14){ say("too tired."); return; }
+  $("#pads").innerHTML=PAD_COLORS.map((c,i)=>`<button class="pad" data-i="${i}" style="--pc:${c}" aria-label="pad ${i+1}"></button>`).join("");
+  $("#echo").classList.add("on");
+  echo={seq:[],pos:0,busy:true,round:0};
+  $("#pads").onclick=e=>{ const i=e.target.dataset?.i; if(i==null||!echo||echo.busy) return; echoPress(+i); };
+  nextEchoRound();
+}
+function lightPad(i,dur=0.32){ const p=$("#pads").children[i]; if(!p) return; p.classList.add("lit"); tone(PAD_FREQ[i],dur,"triangle",0.12); setTimeout(()=>p.classList.remove("lit"),dur*1000); }
+function nextEchoRound(){
+  echo.round++; echo.seq.push(Math.floor(Math.random()*4)); echo.pos=0; echo.busy=true;
+  $("#echoInfo").textContent=`ROUND ${echo.round} · LISTEN`;
+  const gap=Math.max(0.28,0.55-echo.round*0.02);
+  echo.seq.forEach((n,k)=>later(0.7+k*gap,()=>{ lightPad(n); queue("nod",0.3); }));
+  later(0.7+echo.seq.length*gap,()=>{ if(echo){ echo.busy=false; $("#echoInfo").textContent=`ROUND ${echo.round} · YOUR TURN`; } });
+}
+function echoPress(i){
+  lightPad(i,0.2);
+  if(echo.seq[echo.pos]!==i){ endEcho(); return; }
+  echo.pos++;
+  if(echo.pos>=echo.seq.length){ echo.busy=true; burst("spark",6); later(0.6,nextEchoRound); }
+}
+function endEcho(){
+  const rounds=echo.round-1; echo=null;
+  $("#echo").classList.remove("on");
+  const N=S.needs; N.fun=clamp(N.fun+6+rounds*4); N.energy=clamp(N.energy-4); N.social=clamp(N.social+4);
+  addBond(0.5+rounds*0.4); feel(0.1+rounds*0.04,0.3); nudge("curiosity",0.004*rounds); count("echo");
+  if(rounds>S.best.echo){ S.best.echo=rounds; if(rounds>=3) logEvent(`New Echo record: ${rounds} rounds.`,"milestone"); }
+  say(rounds>=5?pick(["GENIUS FLOCK!","*victory screech*","[SYNC RATE: HIGH]"]):rounds>=2?pick(["again!","good good","rrk! fun!"]):pick(["wrong note. rrk.","*laughs in parrot*","you lose!"]));
+  dirty=true;
+}
+
+/* ---------- arrival, routine, greetings ---------- */
+function registerVisit(){
+  const now=new Date(); const today=now.toDateString(); const V=S.visits;
+  V.hours[now.getHours()]++;
+  if(V.days[V.days.length-1]!==today){
+    const y=new Date(Date.now()-DAY).toDateString();
+    V.streak=V.days[V.days.length-1]===y?V.streak+1:1;
+    V.days.push(today); if(V.days.length>60) V.days.shift();
+  }
+}
+function greet(cu){
+  if(S.stage==="egg") return;
+  const away=cu?cu.gap:0; const T=S.traits;
+  if(cu&&cu.newEvents>0) toast(`While you were away: ${cu.newEvents} thing${cu.newEvents>1?"s":""} happened. See Mind.`);
+  if(S.asleep||S.offline) return;
+  const usual=S.visits.hours[new Date().getHours()]>=3;
+  if(away>360){
+    if(T.temper>0.6||S.neglectH>8&&S.bond<40){ S.annoy=clamp(S.annoy+0.5,0,1.5); later(0.8,()=>say(pick(["hmph.","*turns its back on you*","oh. YOU."]))); logEvent("Gave you the cold shoulder after a long absence."); }
+    else { feel(0.4,0.5); queue("happyhop",1.4); later(0.6,()=>say(S.bond>40?pick(["YOU'RE BACK!","SKRAAAW! hi hi hi!",(S.name||"").toUpperCase()+"!"]):pick(["oh, hello.","rrk? hi."]))); }
+  } else if(away>30){ feel(0.15,0.2); later(0.6,()=>say(usual&&S.bond>30?pick(["right on time!","*was waiting by the door*","hi!"]):moodLine())); }
+}
+
+/* ---------- persistence (local + cloud when hosted on claude.ai) ---------- */
+let dbDoc=null, sampleFn=null, lastRemote=0, remoteLabel="";
+function migrate(o){ const base=newState(); const m={...base,...o}; m.needs={...base.needs,...o.needs}; m.settings={...base.settings,...(o.settings||{})}; m.visits={...base.visits,...(o.visits||{})}; m.best={...base.best,...(o.best||{})}; return m; }
+function saveLocal(){ if(!S) return; S.savedAt=Date.now(); try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
+function loadLocal(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t) return migrate(JSON.parse(t)); }catch(e){} return null; }
+function persistLabel(){ return remoteLabel||"this device's browser storage"; }
+async function pushRemote(force){
+  if(!dbDoc) return; const now=Date.now(); if(!force && now-lastRemote<45000) return; lastRemote=now;
+  try{ await dbDoc.set({json:JSON.stringify(S),savedAt:S.savedAt}); }catch(e){}
+}
+async function connectHost(){
+  if(!window.claude||typeof window.claude.use!=="function") return;
+  try{
+    const [db,user]=await Promise.all([window.claude.use("db"),window.claude.use("user")]);
+    if(db&&user){
+      const id=await user.id();
+      if(id){
+        dbDoc=db.collection("data/users/"+id).doc("macaw");
+        const snap=await dbDoc.get();
+        if(snap.exists){ const d=snap.data(); if(d&&d.json&&(+d.savedAt||0)>(S.savedAt||0)+2000){ S=migrate(JSON.parse(d.json)); droppingsVis.length=0; for(let i=0;i<S.droppings;i++) spawnDropping(); const cu=catchUp(); refreshAll(); greet(cu); toast("Synced from your Claude account."); } }
+        remoteLabel="your Claude account (synced across devices) plus this browser";
+        pushRemote(true);
+      }
+    }
+  }catch(e){}
+  try{ const smp=await window.claude.use("sample"); if(smp) sampleFn=smp; }catch(e){}
+}
+
+/* ---------- loop ---------- */
+let lastFrame=performance.now(), simAcc=0, hudAcc=0, saveAcc=0;
+function frame(now){
+  const dt=Math.min(0.1,(now-lastFrame)/1000); lastFrame=now;
+  simAcc+=dt; hudAcc+=dt; saveAcc+=dt;
+  if(simAcc>=1){ const real=simAcc; simAcc=0; const nowMs=Date.now(); step(real/60*S.settings.warp,nowMs,true); S.lastTick=nowMs; dirty=true; }
+  updateAnim(dt); render(dt);
+  if(hudAcc>0.5){ hudAcc=0; refreshHUD(); }
+  if(saveAcc>5){ saveAcc=0; if(dirty){ saveLocal(); pushRemote(false); dirty=false; } }
+  requestAnimationFrame(frame);
+}
+function onSleepChange(){ refreshDock(); }
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){ saveLocal(); pushRemote(true); }
+  else { const cu=catchUp(); if(cu){ registerVisit(); refreshAll(); greet(cu); } lastFrame=performance.now(); }
+});
+window.addEventListener("pagehide",()=>{ saveLocal(); });
+window.addEventListener("resize",resize);
+
+function start(hot){
+  S=(hot&&hot.S)?migrate(hot.S):(loadLocal()||newState());
+  for(let i=0;i<S.droppings;i++) spawnDropping();
+  if(!S.lastStage && S.stage!=="egg") S.lastStage=stageOf();
+  buildChrome(); resize();
+  const cu=hot&&hot.S?null:catchUp();
+  registerVisit(); computeMood(); refreshAll();
+  if(S.stage==="egg"){ later(0.8,()=>say("[INCUBATION UNIT ONLINE] Keep the egg warm.",true)); }
+  else greet(cu);
+  saveLocal();
+  requestAnimationFrame(t=>{lastFrame=t; requestAnimationFrame(frame);});
+  connectHost();
+  if("serviceWorker" in navigator && location.protocol==="https:" && !window.claude){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+}
+window.claude?.hot?.snapshot?.(()=>({S}));
+if(window.claude?.hot?.ready) window.claude.hot.ready(start); else start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>

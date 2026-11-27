@@ -1,0 +1,17 @@
+{
+  "name": "Cybermacaw",
+  "short_name": "Cybermacaw",
+  "description": "A cybernetic macaw that lives in your phone, grows up, and remembers how you treat it.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#120e2a",
+  "theme_color": "#120e2a",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml"}
+  ]
+}
