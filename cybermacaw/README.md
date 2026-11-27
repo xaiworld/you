@@ -9,6 +9,7 @@ A cybernetic macaw that lives on your phone. Open `index.html`, or host this fol
 - A sleep cycle tied to your local clock. Waking it up makes it cranky.
 - Food preferences you discover over time, boredom with repeated meals, droppings, illness and a "safe mode" in place of death.
 - Vocabulary learned by repetition, tricks learned through training, and a memory journal.
-- Growth from egg to chick, juvenile, adult and elder. The adult form (Scarlet, Prism, Sentinel, Glitch or Oracle) depends on how it was raised.
+- Adoption setup: choose one of nine real macaw species for its plumage (Scarlet, Blue-and-gold, Hyacinth, Green-winged, Military, Great green, Red-fronted, Blue-throated, Spix's) and its starting age (egg, chick, juvenile, adult (the default) or elder). Plumage can be changed later in Setup.
+- Growth from egg to chick, juvenile, adult and elder. Its cyber implants at adulthood (Classic, Prism, Sentinel, Glitch or Oracle) depend on how it was raised.
 - Touch: stroke its head for scratches, tap its beak to play. Poke it too much and it bites.
 - When hosted on claude.ai, the save syncs to your account and Claude can voice its replies.

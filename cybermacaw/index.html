@@ -45,7 +45,7 @@ button{font:inherit;color:inherit}
 header{display:flex;align-items:center;gap:10px;padding-block:calc(env(safe-area-inset-top,0px) + 10px) 8px}
 #nameBox{min-width:0;flex:1}
 #petName{font:700 22px/1.1 var(--font-display);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#petMeta{font:12px/1.3 var(--font-mono);color:var(--ink-dim);letter-spacing:.04em;text-transform:uppercase}
+#petMeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:12px/1.3 var(--font-mono);color:var(--ink-dim);letter-spacing:.04em;text-transform:uppercase}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font:600 12px/1 var(--font-body);white-space:nowrap}
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--c,var(--cyan));box-shadow:0 0 8px var(--c,var(--cyan))}
 #bondChip{font-family:var(--font-mono);font-weight:500}
@@ -96,6 +96,10 @@ header{display:flex;align-items:center;gap:10px;padding-block:calc(env(safe-area
 .opt:active{transform:scale(.97)}
 .opt b{font:600 14px var(--font-body)}
 .opt small{color:var(--ink-dim);font-size:12px;line-height:1.3}
+.opt.sp{flex-direction:column}#sheet.short{max-height:56%}#scrim.light{background:#05031233}.sp-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}.sp-grid .opt{padding:8px 10px}.sp-grid .opt b{font-size:13px}.sp-grid .opt small{font-size:11px}.opt.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.sw{display:flex;gap:4px;margin-bottom:4px}.sw i{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff30}
+.opt small em{font-style:italic}
+.seg{flex-wrap:wrap}
 .opt .stars{font:11px var(--font-mono);color:var(--gold)}
 .sec{font:600 11px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim);margin:18px 0 8px}
 .sec:first-child{margin-top:4px}
@@ -221,21 +225,36 @@ const TRICKS={
   flip:{name:"Backflip",diff:2.2,desc:"Hard. Needs real trust."},
   hang:{name:"Upside-down",diff:1.8,desc:"Hangs from the perch."},
 };
+const CHICK_PAL={body:"#9aa3c0",belly:"#c8cde0",w1:"#8f98b6",w2:"#828caa",w3:"#737e9e",tA:"#8f98b6",tB:"#737e9e",face:"#eef0f8",line:"#c7cce0",beakU:"#d8d2c8",beakL:"#3a3a44",eye:"#151525"};
+/* Real macaw species. fore = forehead patch, throat = chin band, cheek = ear patch, ring = bare eye-ring instead of a bare face, head = head override */
+const SPECIES={
+  scarlet:   {name:"Scarlet",         sci:"Ara macao",                 body:"#e2283a",belly:"#ee3a4b",w1:"#d81f33",w2:"#ffc531",w3:"#2f6bff",tA:"#e2283a",tB:"#2f6bff",face:"#f6efe8",line:"#e0606c",beakU:"#efe3cf",beakL:"#22232b",eye:"#f3e3a0"},
+  bluegold:  {name:"Blue-and-gold",   sci:"Ara ararauna",              body:"#1f78d1",belly:"#ffc21a",w1:"#1a6cc0",w2:"#2a86e0",w3:"#1650a8",tA:"#1f78d1",tB:"#173f8a",face:"#f7f4ee",line:"#1c1c24",beakU:"#1c1c22",beakL:"#121218",eye:"#f3e3a0",fore:"#3fae4a",throat:"#15151c"},
+  hyacinth:  {name:"Hyacinth",        sci:"Anodorhynchus hyacinthinus",body:"#2b3fbf",belly:"#3349cc",w1:"#2738b0",w2:"#2d42c4",w3:"#1f2f9a",tA:"#2b3fbf",tB:"#20309c",face:"#ffd23f",ring:true,lappet:"#ffd23f",line:"#ffd23f",beakU:"#1d1d26",beakL:"#15151c",eye:"#2a1a10"},
+  greenwing: {name:"Green-winged",    sci:"Ara chloropterus",          body:"#c8202e",belly:"#d42a38",w1:"#c01d2b",w2:"#2fa35a",w3:"#2a5fe0",tA:"#c8202e",tB:"#2a5fe0",face:"#f6ece6",line:"#c8202e",beakU:"#efe3cf",beakL:"#22232b",eye:"#f0dc90"},
+  military:  {name:"Military",        sci:"Ara militaris",             body:"#3a9a4a",belly:"#46a656",w1:"#348e44",w2:"#3fa04f",w3:"#2a62d8",tA:"#a8452c",tB:"#2a62d8",face:"#f5e1dc",line:"#3a3a3a",beakU:"#2e2e34",beakL:"#1e1e24",eye:"#f0dc90",fore:"#e0283a"},
+  greatgreen:{name:"Great green",     sci:"Ara ambiguus",              body:"#6cbf3a",belly:"#7acb48",w1:"#62b434",w2:"#4fae5a",w3:"#3a8adf",tA:"#d0503a",tB:"#4aa0e0",face:"#f6e6e2",line:"#2e2e2e",beakU:"#2e2e34",beakL:"#1e1e24",eye:"#f0dc90",fore:"#e0283a"},
+  redfronted:{name:"Red-fronted",     sci:"Ara rubrogenys",            body:"#6b8f2e",belly:"#7a9c3a",w1:"#e05a2a",w2:"#6b8f2e",w3:"#2f6bd0",tA:"#6b8f2e",tB:"#4a6a8a",face:"#efe4dc",line:"#6b8f2e",beakU:"#2e2e34",beakL:"#1e1e24",eye:"#e8a040",fore:"#e33a2a",cheek:"#ff6a2a"},
+  bluethroat:{name:"Blue-throated",   sci:"Ara glaucogularis",         body:"#22a0d6",belly:"#ffc21a",w1:"#1e93c6",w2:"#28a9df",w3:"#1a6fb8",tA:"#22a0d6",tB:"#1a6fb8",face:"#f7f4ee",line:"#1e93c6",beakU:"#1c1c22",beakL:"#121218",eye:"#f3e3a0",throat:"#1e93c6"},
+  spix:      {name:"Spix's",          sci:"Cyanopsitta spixii",        body:"#3a6fc4",belly:"#4a82cf",w1:"#3566b8",w2:"#3a6fc4",w3:"#2a4fa0",tA:"#3a6fc4",tB:"#2a4fa0",face:"#8e98a8",line:"#8e98a8",beakU:"#2a2a30",beakL:"#1c1c22",eye:"#f0dc90",head:"#9fb4cc"},
+};
+/* Cyber augments: decided at adulthood by how it was raised. They change implants, not plumage. */
 const FORMS={
-  chick:   {name:"Chick",    body:"#9aa3c0",belly:"#c8cde0",w1:"#8f98b6",w2:"#828caa",w3:"#737e9e",tA:"#8f98b6",tB:"#737e9e",face:"#eef0f8",line:"#c7cce0",beakU:"#d8d2c8",beakL:"#3a3a44",circ:"#7fd8ff",eye:"#151525"},
-  scarlet: {name:"Scarlet",  body:"#e2283a",belly:"#ee3a4b",w1:"#d81f33",w2:"#ffc531",w3:"#2f6bff",tA:"#e2283a",tB:"#2f6bff",face:"#f6efe8",line:"#e0606c",beakU:"#efe3cf",beakL:"#22232b",circ:"#62e6ff",eye:"#f3e3a0"},
-  prism:   {name:"Prism",    body:"#3a46d6",belly:"#4655e6",w1:"#3440c8",w2:"#22d3ee",w3:"#a855f7",tA:"#3a46d6",tB:"#a855f7",face:"#ffd84a",line:"#ffd84a",beakU:"#2a2a36",beakL:"#1b1b24",circ:"#ff6bf2",eye:"#2a1a10"},
-  sentinel:{name:"Sentinel", body:"#2e9a52",belly:"#3fb064",w1:"#2a8e4b",w2:"#e9c23b",w3:"#2563eb",tA:"#b4432b",tB:"#2563eb",face:"#f3e6e0",line:"#3a7a4a",beakU:"#3a3a40",beakL:"#1e1e24",circ:"#ffd166",eye:"#f0dc90"},
-  glitch:  {name:"Glitch",   body:"#231f3a",belly:"#2e2850",w1:"#1e1a33",w2:"#ff2bd6",w3:"#00f0ff",tA:"#ff2bd6",tB:"#00f0ff",face:"#d8d6ea",line:"#ff2bd6",beakU:"#b9b6d0",beakL:"#0e0c18",circ:"#ff2bd6",eye:"#ff2bd6"},
-  oracle:  {name:"Oracle",   body:"#7a3ae8",belly:"#8b50f0",w1:"#6e30d8",w2:"#f5f3ff",w3:"#38bdf8",tA:"#7a3ae8",tB:"#38bdf8",face:"#ffffff",line:"#c4b5fd",beakU:"#f2eee6",beakL:"#2a2340",circ:"#ffe27a",eye:"#d9f6ff"},
+  classic: {name:"Classic",  circ:"#62e6ff"},
+  prism:   {name:"Prism",    circ:"prism"},
+  sentinel:{name:"Sentinel", circ:"#ffd166"},
+  glitch:  {name:"Glitch",   circ:"#ff2bd6"},
+  oracle:  {name:"Oracle",   circ:"#ffe27a"},
 };
 const FORM_INFO={
-  scarlet:"The classic. Balanced upbringing, no extreme pulled it anywhere.",
-  prism:"Grew up loved and played with. Iridescent hyacinth plumage, gold eye ring.",
-  sentinel:"Trained and disciplined. Military-green with a tactical visor.",
-  glitch:"Shaped by neglect or a fiery temper. Corrupted plumage that flickers.",
-  oracle:"Raised on words and puzzles. Violet plumage and a floating halo.",
+  classic:"Balanced upbringing. Standard cyan implants.",
+  prism:"Grew up loved and played with. Its circuits shimmer through every color.",
+  sentinel:"Trained and disciplined. Gold circuitry and a tactical visor.",
+  glitch:"Shaped by neglect or a fiery temper. Its signal tears and flickers.",
+  oracle:"Raised on words and puzzles. Gold circuits and a floating halo.",
 };
+const AGES=[{k:"egg",label:"Egg",min:0},{k:"chick",label:"Chick",min:0},{k:"juvenile",label:"Juvenile",min:1440},{k:"adult",label:"Adult",min:3*1440},{k:"elder",label:"Elder",min:30*1440}];
+const NAME_IDEAS=["Pixel","Mango","Cobalt","Chili","Nova","Byte","Kairo","Lumen","Jade","Ember"];
 const STAGES=[{k:"chick",until:1440,label:"Chick"},{k:"juvenile",until:3*1440,label:"Juvenile"},{k:"adult",until:30*1440,label:"Adult"},{k:"elder",until:Infinity,label:"Elder"}];
 const SQUAWKS={chick:["peep!","cheep cheep","*chirrr*","pip?","peep peep peep"],
   big:["SKRAAAW!","rrrk?","brrrt.","KRAA!","eep!","*click click*","wheeooo~","*beak grind*","rrr-rrr","AWK!"]};
@@ -260,7 +279,7 @@ function newState(){
   taste.chili=Math.max(taste.chili,0.3); // they love it, almost all of them
   const now=Date.now();
   return {
-    v:1, created:now, savedAt:now, lastTick:now, name:"", stage:"egg", form:"chick",
+    v:1, created:now, savedAt:now, lastTick:now, name:"", stage:"egg", form:"classic", species:"scarlet",
     warmth:0, hatched:0, ageMin:0,
     needs:{hunger:70,energy:80,hygiene:90,fun:60,social:50,health:100},
     traits, traits0:{...traits}, taste, foodSeen:{}, recentFoods:[],
@@ -334,8 +353,8 @@ function step(dt, ts, live){
   computeMood();
 }
 function onStage(st,ts,live){
-  if(st==="juvenile"){ S.form="scarlet"; logEvent("Fledged. Now a juvenile with real feathers.","milestone",ts); }
-  if(st==="adult"){ S.form=decideForm(); logEvent(`Evolved into ${FORMS[S.form].name} form.`,"milestone",ts); }
+  if(st==="juvenile"){ S.form="classic"; logEvent("Fledged. Now a juvenile with real feathers.","milestone",ts); }
+  if(st==="adult"){ S.form=decideForm(); logEvent(`Evolved: ${FORMS[S.form].name} implants came online.`,"milestone",ts); }
   if(st==="elder"){ logEvent("Became an elder. Wiser, calmer, slower.","milestone",ts); }
   if(live){ flash=1; say(st==="adult"?`[EVOLUTION COMPLETE: ${FORMS[S.form].name.toUpperCase()}]`:"[UPGRADE INSTALLED]",true); sfx("evolve"); }
 }
@@ -346,7 +365,7 @@ function decideForm(){
     oracle:words/6+(T.curiosity-0.5)*3,
     sentinel:tricks/2+(T.discipline-0.5)*3,
     prism:S.bond/60+(T.playfulness-0.5)*2+(T.affection-0.5)*2,
-    scarlet:0.9,
+    classic:0.9,
   };
   return Object.entries(score).sort((a,b)=>b[1]-a[1])[0][0];
 }
@@ -394,6 +413,7 @@ function emotion(){
 
 /* ---------- actions ---------- */
 function blocked(kind){
+  if(S.provisional){ return true; }
   if(S.stage==="egg"){ say("*the egg hums faintly*"); return true; }
   if(S.offline && kind!=="medicine" && kind!=="feed" && kind!=="clean"){ say("[SAFE MODE] Only feeding, cleaning and patches work right now.",true); return true; }
   if(S.asleep && kind!=="lights" && !S.offline){
@@ -520,6 +540,7 @@ function perform(tk){
 /* touch: petting & poking */
 const touchMem=[];
 function touchBird(zone, stroke){
+  if(S.provisional) return;
   if(S.stage==="egg"){ S.warmth=clamp(S.warmth+(stroke?2.5:7)); eggWobble=1; sfx("tap"); if(S.warmth>=100) hatch(); return; }
   if(S.offline){ toast("Safe mode. Feed it, clean it or give it a patch."); return; }
   const now=performance.now(); touchMem.push(now); while(touchMem.length && now-touchMem[0]>6000) touchMem.shift();
@@ -548,7 +569,7 @@ function touchBird(zone, stroke){
 function hatch(){
   S.stage="hatched"; S.hatched=Date.now(); S.ageMin=0; S.lastStage="chick"; S.needs.hunger=55; S.needs.social=60;
   logEvent("Hatched! First thing it saw was you.","milestone"); flash=1; burst("shell",18); sfx("evolve");
-  later(1.2,()=>{ say("peep!"); openNameSheet(); });
+  later(1.2,()=>{ say("peep!"); if(!S.name) openNameSheet(); });
   refreshAll();
 }
 
@@ -629,7 +650,7 @@ async function converse(text){
 async function smartReply(text){
   const T=S.traits, st=stageOf();
   const kw=knownWords().slice(0,40);
-  const state={name:S.name||"(unnamed)",stage:st,form:FORMS[S.form].name,emotion:emotion(),bond:Math.round(S.bond),
+  const state={name:S.name||"(unnamed)",stage:st,species:SPECIES[S.species].name+" macaw",cyberForm:FORMS[S.form].name,emotion:emotion(),bond:Math.round(S.bond),
     needs:Object.fromEntries(Object.entries(S.needs).map(([k,v])=>[k,Math.round(v)])),
     traits:Object.fromEntries(Object.entries(T).map(([k,v])=>[k,+v.toFixed(2)])),
     knownWords:kw, tricks:Object.keys(S.tricks).filter(k=>S.tricks[k]>=100), sick:S.sick,
@@ -857,7 +878,7 @@ function drawEgg(B){
 }
 
 function drawBird(B){
-  const st=stageOf(); const F=FORMS[st==="chick"?"chick":S.form]||FORMS.scarlet;
+  const st=stageOf(); const F=paletteFor(st);
   const P=pose, s=B.s, juvenile=st==="juvenile", chick=st==="chick", elder=st==="elder";
   const glitchy=S.form==="glitch"&&!chick;
   ctx.save();
@@ -903,15 +924,24 @@ function drawBird(B){
   ctx.translate(hx,hy); ctx.rotate(P.headRot+P.tuck*0.9);
   const hr=chick?30:26;
   // crest / nape feathers
-  ctx.fillStyle=F.body;
+  ctx.fillStyle=F.head||F.body;
   for(let i=0;i<4;i++){ ctx.save(); ctx.translate(-8-i*5,-hr+6+i*3); ctx.rotate(-0.9-i*0.25+(1-P.crest)*0.9); ell(0,-7-P.crest*6,4,10+P.crest*6); ctx.fill();
-    if(elder){ ctx.fillStyle="#e8e6f5"; ell(0,-16-P.crest*10,2.5,3); ctx.fill(); ctx.fillStyle=F.body; } ctx.restore(); }
-  ctx.fillStyle=F.body; ell(0,0,hr*fl,hr*0.95*fl); ctx.fill();
+    if(elder){ ctx.fillStyle="#e8e6f5"; ell(0,-16-P.crest*10,2.5,3); ctx.fill(); ctx.fillStyle=F.head||F.body; } ctx.restore(); }
+  ctx.fillStyle=F.head||F.body; ell(0,0,hr*fl,hr*0.95*fl); ctx.fill();
   // facial patch (bare skin with feather lines, like a real macaw)
-  ctx.fillStyle=F.face; ell(11,3,16,14,0.15); ctx.fill();
-  if(!chick){ ctx.strokeStyle=F.line; ctx.lineWidth=1.2; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(2,i*4-4); ctx.quadraticCurveTo(9,i*4-6,16,i*4-3); ctx.stroke(); } }
-  // blush: macaws flush their facial patch when excited or content
-  if(P.blush>0.02){ ctx.fillStyle=`rgba(255,80,110,${P.blush*0.55})`; ell(11,5,15,12,0.15); ctx.fill(); }
+  if(!chick&&F.fore){ ctx.fillStyle=F.fore; ell(6,-18,13,6.5,0.35); ctx.fill(); }
+  if(!chick&&F.cheek){ ctx.fillStyle=F.cheek; ell(-5,7,9,8); ctx.fill(); }
+  if(!chick&&F.ring){ // hyacinth: bare yellow eye-ring and lappet at the beak base
+    ctx.strokeStyle=F.face; ctx.lineWidth=3.2; ell(11,-3,7.6,7.6); ctx.stroke();
+    ctx.fillStyle=F.lappet; ell(18,13,6,3.6,0.5); ctx.fill();
+    if(P.blush>0.02){ ctx.fillStyle=`rgba(255,120,140,${P.blush*0.35})`; ell(11,-3,10,10); ctx.fill(); }
+  } else {
+    ctx.fillStyle=F.face; ell(11,3,16,14,0.15); ctx.fill();
+    if(!chick){ ctx.strokeStyle=F.line; ctx.lineWidth=1.2; for(let i=0;i<4;i++){ ctx.beginPath(); ctx.moveTo(2,i*4-4); ctx.quadraticCurveTo(9,i*4-6,16,i*4-3); ctx.stroke(); } }
+    // blush: macaws flush their bare facial skin when excited or content
+    if(P.blush>0.02){ ctx.fillStyle=`rgba(255,80,110,${P.blush*0.55})`; ell(11,5,15,12,0.15); ctx.fill(); }
+  }
+  if(!chick&&F.throat){ ctx.fillStyle=F.throat; ell(12,23,13,5,0.25); ctx.fill(); }
   // eye: juveniles have dark irises; adults pale; pupil pinning shows arousal
   const ex=11, ey=-3, er=chick?6:5;
   if(P.eye>0.12){
@@ -921,7 +951,7 @@ function drawBird(B){
   } else { ctx.strokeStyle="#3a3350"; ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(ex,ey-1,er*0.8,0.2,Math.PI-0.2); ctx.stroke(); }
   // cyber implant beside the eye: LED colored by mood
   if(!chick){ const ec=EMO[emotion()]?.c||"#5ef0ff"; glow(ec,10); ctx.fillStyle=ec; ell(-3,-8,2.2,2.2); ctx.fill(); noGlow();
-    ctx.strokeStyle=F.circ+"aa"; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-3,-8); ctx.lineTo(-10,-8); ctx.lineTo(-14,-2); ctx.stroke(); }
+    ctx.globalAlpha=0.7; ctx.strokeStyle=F.circ; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(-3,-8); ctx.lineTo(-10,-8); ctx.lineTo(-14,-2); ctx.stroke(); ctx.globalAlpha=1; }
   // form accessories
   if(S.form==="sentinel"&&!chick&&!juvenile){ ctx.fillStyle="#1c2430e0"; ctx.beginPath(); ctx.moveTo(-2,-10); ctx.lineTo(22,-9); ctx.lineTo(22,1); ctx.lineTo(0,2); ctx.closePath(); ctx.fill(); glow("#ffd166",8); ctx.fillStyle="#ffd16699"; ctx.fillRect(4,-6,16,3); noGlow(); }
   if(S.form==="oracle"&&!chick&&!juvenile){ glow("#ffe27a",14); ctx.strokeStyle="#ffe27a"; ctx.lineWidth=2.2; ell(-4,-hr-12+Math.sin(timeSec*2)*2,16,4.5); ctx.stroke(); noGlow(); }
@@ -940,6 +970,14 @@ function drawBird(B){
     const y=B.cy+rand(-80,60)*s, h=rand(4,14)*s;
     try{ const img=ctx.getImageData(0,y*DPR,W*DPR,h*DPR); ctx.putImageData(img,rand(-12,12)*DPR,y*DPR); }catch(e){}
   }
+}
+function paletteFor(st){
+  if(st==="chick"||st==="egg") return {...CHICK_PAL,circ:"#7fd8ff"};
+  const sp=SPECIES[S.species]||SPECIES.scarlet;
+  const adult=st==="adult"||st==="elder";
+  let c=adult?(FORMS[S.form]||FORMS.classic).circ:"#62e6ff";
+  if(c==="prism") c=`hsl(${Math.round(timeSec*70)%360},100%,66%)`;
+  return {...sp,circ:c};
 }
 function drawWing(F,scale,chick,back){
   ctx.save(); ctx.scale(scale,scale);
@@ -1031,8 +1069,8 @@ const DOCK=[
 function buildChrome(){
   $("#vitals").innerHTML=NEEDS.map(n=>`<div class="vital" id="v-${n.k}" style="--c:${n.c}"><div class="meter"><b></b></div><span>${n.label}</span></div>`).join("");
   $("#dock").innerHTML=DOCK.map(d=>`<button class="act" id="a-${d.k}" style="--ic:${d.ic}" aria-label="${d.label}"><svg viewBox="0 0 24 24">${ICONS[d.k]}</svg><span>${d.label}</span></button>`).join("");
-  for(const d of DOCK) $("#a-"+d.k).addEventListener("click",()=>{ ac(); d.fn(); });
-  $("#sheetClose").addEventListener("click",closeSheet); $("#scrim").addEventListener("click",closeSheet);
+  for(const d of DOCK) $("#a-"+d.k).addEventListener("click",()=>{ ac(); if(sheetLocked) return; d.fn(); });
+  $("#sheetClose").addEventListener("click",()=>closeSheet()); $("#scrim").addEventListener("click",()=>closeSheet());
 }
 function refreshDock(){
   const b=$("#a-lights"); if(!b) return;
@@ -1041,7 +1079,7 @@ function refreshDock(){
 function refreshHUD(){
   const e=emotion(), em=EMO[e];
   $("#petName").textContent=S.name||(S.stage==="egg"?"Mystery egg":"Unnamed macaw");
-  $("#petMeta").textContent=S.stage==="egg"?`warmth ${Math.round(S.warmth)}%`:`${stageLabel()}${stageOf()!=="chick"&&stageOf()!=="juvenile"?" · "+FORMS[S.form].name:""} · ${fmtAge(S.ageMin)}`;
+  $("#petMeta").textContent=S.stage==="egg"?`warmth ${Math.round(S.warmth)}%`:`${stageLabel()}${stageOf()!=="chick"?" · "+SPECIES[S.species].name:""}${stageOf()==="adult"||stageOf()==="elder"?" · "+FORMS[S.form].name:""} · ${fmtAge(S.ageMin)}`;
   const mc=$("#moodChip"); mc.style.setProperty("--c",em.c); mc.querySelector("span").textContent=em.label;
   $("#bondChip span").textContent=Math.round(S.bond);
   for(const n of NEEDS){ const el=$("#v-"+n.k); const v=S.needs[n.k]; el.querySelector("b").style.width=v+"%"; el.classList.toggle("low",v<25&&S.stage!=="egg"); }
@@ -1058,10 +1096,10 @@ function say(text,sys=false,quiet=false){
 let toastT=null;
 function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("show"),3200); }
 
-let sheetRender=null;
-function openSheet(title,renderFn){ sheetRender=renderFn; $("#sheetTitle").textContent=title; renderFn($("#sheetBody")); $("#sheet").classList.add("on"); $("#scrim").classList.add("on"); }
+let sheetRender=null, sheetOnClose=null, sheetLocked=false;
+function openSheet(title,renderFn,opts={}){ if(sheetOnClose&&$("#sheet").classList.contains("on")){ const f=sheetOnClose; sheetOnClose=null; f(); } sheetRender=renderFn; sheetOnClose=opts.onClose||null; sheetLocked=!!opts.locked; $("#sheetClose").hidden=sheetLocked; $("#sheet").classList.toggle("short",!!opts.short); $("#scrim").classList.toggle("light",!!opts.short); $("#sheetTitle").textContent=title; renderFn($("#sheetBody")); $("#sheet").classList.add("on"); $("#scrim").classList.add("on"); }
 function refreshSheet(){ if(sheetRender && $("#sheet").classList.contains("on")) sheetRender($("#sheetBody")); }
-function closeSheet(){ $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); sheetRender=null; }
+function closeSheet(force){ if(sheetLocked&&force!==true) return; sheetLocked=false; const oc=sheetOnClose; sheetOnClose=null; if(oc) oc(); $("#sheet").classList.remove("on"); $("#scrim").classList.remove("on"); sheetRender=null; }
 function optBtn(id,title,sub,extra=""){ return `<button class="opt" id="${id}"><b>${esc(title)}</b><small>${esc(sub)}</small>${extra}</button>`; }
 function bind(map){ for(const id in map){ const el=document.getElementById(id); if(el) el.addEventListener("click",map[id]); } }
 
@@ -1131,7 +1169,8 @@ function openMind(){
       <dl class="kv">
         <dt>Feeling</dt><dd>${EMO[e].label} (valence ${S.valence.toFixed(2)}, arousal ${S.arousal.toFixed(2)})</dd>
         <dt>Stage</dt><dd>${stageLabel()}${st!=="egg"?" · "+fmtAge(S.ageMin):""}</dd>
-        <dt>Form</dt><dd>${st==="adult"||st==="elder"?FORMS[S.form].name+". "+FORM_INFO[S.form]:"Not yet decided. Becomes an adult at 3 days."}</dd>
+        <dt>Species</dt><dd>${esc(SPECIES[S.species].name)} macaw (${esc(SPECIES[S.species].sci)})${st==="chick"?". Grey down for now":""}</dd>
+        <dt>Implants</dt><dd>${st==="adult"||st==="elder"?FORMS[S.form].name+". "+FORM_INFO[S.form]:"Not decided yet. Set by how it's raised, at adulthood (3 days)."}</dd>
         <dt>Bond</dt><dd>${Math.round(S.bond)}/100</dd>
         <dt>Irritation</dt><dd>${S.annoy<0.15?"none":S.annoy<0.5?"mild":"high"}</dd>
         <dt>Health</dt><dd>${S.offline?"SAFE MODE":S.sick?"sick (needs a patch)":"ok"}</dd>
@@ -1164,6 +1203,8 @@ function openSettings(){
     el.innerHTML=`
       <div class="sec">Name</div>
       <form id="nmF" class="row" style="flex-wrap:nowrap"><input type="text" id="nmIn" value="${esc(S.name)}" maxlength="18" placeholder="Name"><button class="btn" type="submit">Save</button></form>
+      <div class="sec">Plumage</div>
+      <div class="opts" id="plum">${speciesOpts(S.species)}</div>
       <div class="sec">Sound</div>
       <div class="seg" id="sndSeg"><button data-v="1" class="${S.settings.sound?"on":""}">On</button><button data-v="0" class="${!S.settings.sound?"on":""}">Off</button></div>
       <div class="sec">Time speed</div>
@@ -1174,14 +1215,16 @@ function openSettings(){
       <textarea id="bk" spellcheck="false">${esc(JSON.stringify(S))}</textarea>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="bkCopy">Copy</button><button class="btn ghost" id="bkLoad">Restore pasted backup</button></div>
       <div class="sec">Start over</div>
-      <div class="row"><button class="btn danger" id="rst">Release this macaw…</button><span id="rstC"></span></div>
+      <p class="prose">Adopt a new macaw: choose its species, age and name. ${esc(S.name||"Your current bird")} is only replaced when you confirm.</p>
+      <div class="row"><button class="btn danger" id="rst">Adopt a new macaw…</button></div>
       <p class="prose" style="margin-top:14px">Saves: ${persistLabel()}.</p>`;
     $("#nmF").addEventListener("submit",e=>{e.preventDefault(); const v=$("#nmIn").value.trim().slice(0,18); if(v){ const old=S.name; S.name=v; if(!old) logEvent(`Named ${v}.`,"milestone"); else logEvent(`Renamed from ${old} to ${v}.`); refreshHUD(); toast("Saved."); dirty=true; }});
     $("#sndSeg").addEventListener("click",e=>{const v=e.target.dataset.v; if(v==null) return; S.settings.sound=v==="1"; dirty=true; refreshSheet();});
     $("#warpSeg").addEventListener("click",e=>{const v=e.target.dataset.v; if(v==null) return; S.settings.warp=+v; dirty=true; refreshSheet(); toast(`Time runs at ${v}×.`);});
     $("#bkCopy").addEventListener("click",()=>{ const t=$("#bk"); navigator.clipboard?.writeText(t.value).then(()=>toast("Copied."),()=>{t.select();toast("Select all and copy.");}) ?? (t.select(),toast("Select all and copy.")); });
     $("#bkLoad").addEventListener("click",()=>{ try{ const o=JSON.parse($("#bk").value); if(!o||!o.needs||!o.traits) throw 0; S=migrate(o); acts=[];parts=[]; droppingsVis.length=0; for(let i=0;i<S.droppings;i++) spawnDropping(); dirty=true; saveLocal(); pushRemote(true); refreshAll(); closeSheet(); toast("Backup restored."); }catch(e){ toast("That isn't a valid backup. Paste the full text."); } });
-    let armed=false; $("#rst").addEventListener("click",()=>{ if(!armed){ armed=true; $("#rstC").innerHTML='<button class="btn danger" id="rst2">Yes, release it for good</button>'; $("#rst2").addEventListener("click",()=>{ S=newState(); acts=[];parts=[];droppingsVis.length=0; dirty=true; saveLocal(); pushRemote(true); refreshAll(); closeSheet(); toast("A new egg appeared."); }); } });
+    $("#rst").addEventListener("click",()=>openNewBird(false));
+    $("#plum").addEventListener("click",e=>{ const b=e.target.closest("[data-sp]"); if(!b) return; S.species=b.dataset.sp; logEvent(`Plumage set to ${SPECIES[S.species].name}.`); dirty=true; refreshAll(); refreshSheet(); });
   });
 }
 function openNameSheet(){
@@ -1191,6 +1234,59 @@ function openNameSheet(){
       <p class="prose" style="margin-top:12px">Its personality is already there, hidden. You'll discover it, and shape it, through how you treat it.</p>`;
     $("#hnF").addEventListener("submit",e=>{e.preventDefault(); const v=$("#hnIn").value.trim().slice(0,18); if(!v) return; S.name=v; logEvent(`Named ${v}.`,"milestone"); hearPhrase(v); refreshHUD(); closeSheet(); later(.6,()=>say("peep! peep!")); dirty=true; });
   });
+}
+
+/* ---------- adopting a new bird ---------- */
+function speciesOpts(sel){
+  return Object.entries(SPECIES).map(([k,sp])=>`<button class="opt sp${k===sel?" sel":""}" data-sp="${k}" aria-pressed="${k===sel}"><span class="sw"><i style="background:${sp.body}"></i><i style="background:${sp.belly===sp.body?sp.w2:sp.belly}"></i><i style="background:${sp.w3}"></i></span><b>${esc(sp.name)}</b><small><em>${esc(sp.sci)}</em></small></button>`).join("");
+}
+function applyAge(st,age){
+  const a=AGES.find(x=>x.k===age)||AGES[3];
+  if(a.k==="egg"){ st.stage="egg"; st.ageMin=0; st.lastStage=undefined; }
+  else { st.stage="hatched"; st.hatched=Date.now(); st.ageMin=a.min; st.lastStage=a.k; }
+}
+function openNewBird(first){
+  const backup=first?null:S;
+  const pick0={species:first?"scarlet":S.species, age:"adult", name:""};
+  const preview=()=>{ const keep=S&&S.provisional?S:null; S=newState(); S.provisional=true; S.species=pick0.species; applyAge(S,pick0.age);
+    if(pick0.age==="adult"||pick0.age==="elder") S.form="classic"; S.needs.hunger=80; computeMood(); acts=[]; parts=[]; droppingsVis.length=0; refreshAll(); };
+  preview();
+  let adopted=false;
+  openSheet(first?"Adopt your macaw":"Adopt a new macaw",el=>{
+    el.innerHTML=`<p class="prose">Pick a real macaw species for its plumage and the age it arrives at. Its personality is random and grows from how you treat it.</p>
+      <div class="sec">Species</div><div class="opts sp-grid" id="nbSp">${speciesOpts(pick0.species)}</div>
+      <div class="sec">Starting age</div>
+      <div class="seg" id="nbAge" role="group" aria-label="Starting age">${AGES.map(a=>`<button type="button" data-v="${a.k}" class="${a.k===pick0.age?"on":""}">${a.label}</button>`).join("")}</div>
+      <p class="prose" id="nbAgeNote">${ageNote(pick0.age)}</p>
+      <div class="sec">Name</div>
+      <form id="nbF" class="row" style="flex-wrap:nowrap"><input type="text" id="nbName" maxlength="18" placeholder="${pick(NAME_IDEAS)}" autocomplete="off" value="${esc(pick0.name)}"><button class="btn" type="submit">Adopt</button></form>
+      ${first?"":`<p class="prose">This replaces ${esc(backup.name||"your current macaw")} for good.</p>`}`;
+    $("#nbSp").addEventListener("click",e=>{ const b=e.target.closest("[data-sp]"); if(!b) return; pick0.species=b.dataset.sp; pick0.name=$("#nbName").value; preview(); refreshSheet(); });
+    $("#nbAge").addEventListener("click",e=>{ const v=e.target.dataset.v; if(!v) return; pick0.age=v; pick0.name=$("#nbName").value; preview(); refreshSheet(); });
+    $("#nbF").addEventListener("submit",e=>{ e.preventDefault(); pick0.name=$("#nbName").value.trim().slice(0,18)||$("#nbName").placeholder; adopted=true; adopt(pick0); closeSheet(true); });
+  },{short:true,locked:first,onClose:()=>{ if(!adopted&&backup){ S=backup; acts=[];parts=[];droppingsVis.length=0; for(let i=0;i<S.droppings;i++) spawnDropping(); refreshAll(); } }});
+}
+function ageNote(a){ return {egg:"Starts as an egg you keep warm until it hatches. You see its whole life.",
+  chick:"Freshly hatched, grey and fluffy. Its personality is very easy to shape.",
+  juvenile:"One day old, real feathers, dark baby eyes. Still impressionable.",
+  adult:"Three days old with cyber implants online. Its personality is partly set. It knows a couple of words from before.",
+  elder:"A wise old bird with a past you don't know. Calmer, set in its ways, knows several words."}[a]; }
+function adopt(o){
+  const st=newState(); st.species=o.species; st.name=o.name; S=st; applyAge(S,o.age);
+  acts=[];parts=[];droppingsVis.length=0; touchMem.length=0;
+  const sp=SPECIES[o.species].name;
+  if(o.age==="egg"){ logEvent(`A ${sp} macaw egg arrived. Named ${o.name} in advance.`,"milestone"); later(0.6,()=>say("[INCUBATION UNIT ONLINE] Keep the egg warm.",true)); }
+  else if(o.age==="chick"){ S.hatched=Date.now(); logEvent(`Hatched! A ${sp} macaw chick named ${o.name}.`,"milestone"); later(0.6,()=>say("peep! peep!")); }
+  else {
+    const prior=o.age==="elder"?["hello","pretty bird","good morning","night night","what"]:["hello","pretty bird"];
+    for(const w of prior) S.words[w]={n:4,learned:true,t:Date.now(),last:Date.now()};
+    for(const k in S.traits){ S.traits[k]=clamp(S.traits[k]+(Math.random()-0.5)*0.2,0.05,0.95); S.traits0[k]=S.traits[k]; }
+    S.bond=o.age==="elder"?14:10;
+    if(o.age==="adult"||o.age==="elder") S.form=decideForm();
+    logEvent(`${o.name} arrived: a${/^[AEIOU]/.test(sp)?"n":""} ${sp} macaw, already ${o.age==="elder"?"an elder":o.age==="adult"?"an adult":"a juvenile"}. It has a past you don't know.`,"milestone");
+    later(0.6,()=>{ queue("tiltcurious",1.6); say(o.age==="juvenile"?"rrk?":pick(["hello.","…hello?","*sizes you up*"])); });
+  }
+  computeMood(); refreshAll(); dirty=true; saveLocal(); pushRemote(true); flash=0.6;
 }
 
 /* ---------- echo minigame ---------- */
@@ -1252,12 +1348,15 @@ function greet(cu){
 
 /* ---------- persistence (local + cloud when hosted on claude.ai) ---------- */
 let dbDoc=null, sampleFn=null, lastRemote=0, remoteLabel="";
-function migrate(o){ const base=newState(); const m={...base,...o}; m.needs={...base.needs,...o.needs}; m.settings={...base.settings,...(o.settings||{})}; m.visits={...base.visits,...(o.visits||{})}; m.best={...base.best,...(o.best||{})}; return m; }
-function saveLocal(){ if(!S) return; S.savedAt=Date.now(); try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
+function migrate(o){ const base=newState(); const m={...base,...o};
+  if(!o.species){ m.species={prism:"hyacinth",sentinel:"military"}[o.form]||"scarlet"; }
+  if(!FORMS[m.form]) m.form="classic";
+  if(!SPECIES[m.species]) m.species="scarlet"; m.needs={...base.needs,...o.needs}; m.settings={...base.settings,...(o.settings||{})}; m.visits={...base.visits,...(o.visits||{})}; m.best={...base.best,...(o.best||{})}; return m; }
+function saveLocal(){ if(!S||S.provisional) return; S.savedAt=Date.now(); try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} }
 function loadLocal(){ try{ const t=localStorage.getItem(SAVE_KEY); if(t) return migrate(JSON.parse(t)); }catch(e){} return null; }
 function persistLabel(){ return remoteLabel||"this device's browser storage"; }
 async function pushRemote(force){
-  if(!dbDoc) return; const now=Date.now(); if(!force && now-lastRemote<45000) return; lastRemote=now;
+  if(!dbDoc||S.provisional) return; const now=Date.now(); if(!force && now-lastRemote<45000) return; lastRemote=now;
   try{ await dbDoc.set({json:JSON.stringify(S),savedAt:S.savedAt}); }catch(e){}
 }
 async function connectHost(){
@@ -1269,7 +1368,7 @@ async function connectHost(){
       if(id){
         dbDoc=db.collection("data/users/"+id).doc("macaw");
         const snap=await dbDoc.get();
-        if(snap.exists){ const d=snap.data(); if(d&&d.json&&(+d.savedAt||0)>(S.savedAt||0)+2000){ S=migrate(JSON.parse(d.json)); droppingsVis.length=0; for(let i=0;i<S.droppings;i++) spawnDropping(); const cu=catchUp(); refreshAll(); greet(cu); toast("Synced from your Claude account."); } }
+        if(snap.exists){ const d=snap.data(); if(d&&d.json&&(S.provisional||(+d.savedAt||0)>(S.savedAt||0)+2000)){ if(S.provisional) closeSheet(true); S=migrate(JSON.parse(d.json)); droppingsVis.length=0; for(let i=0;i<S.droppings;i++) spawnDropping(); const cu=catchUp(); refreshAll(); greet(cu); toast("Synced from your Claude account."); } }
         remoteLabel="your Claude account (synced across devices) plus this browser";
         pushRemote(true);
       }
@@ -1298,13 +1397,15 @@ window.addEventListener("pagehide",()=>{ saveLocal(); });
 window.addEventListener("resize",resize);
 
 function start(hot){
-  S=(hot&&hot.S)?migrate(hot.S):(loadLocal()||newState());
+  S=(hot&&hot.S&&!hot.S.provisional)?migrate(hot.S):loadLocal();
+  const fresh=!S; if(fresh) S=newState();
   for(let i=0;i<S.droppings;i++) spawnDropping();
   if(!S.lastStage && S.stage!=="egg") S.lastStage=stageOf();
   buildChrome(); resize();
   const cu=hot&&hot.S?null:catchUp();
   registerVisit(); computeMood(); refreshAll();
-  if(S.stage==="egg"){ later(0.8,()=>say("[INCUBATION UNIT ONLINE] Keep the egg warm.",true)); }
+  if(fresh) openNewBird(true);
+  else if(S.stage==="egg"){ later(0.8,()=>say("[INCUBATION UNIT ONLINE] Keep the egg warm.",true)); }
   else greet(cu);
   saveLocal();
   requestAnimationFrame(t=>{lastFrame=t; requestAnimationFrame(frame);});
